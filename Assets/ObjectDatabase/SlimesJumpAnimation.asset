@@ -1,0 +1,197 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1c473f86f4cd6ae4189a502fe9e67676, type: 3}
+  m_Name: SlimesJumpAnimation
+  m_EditorClassIdentifier: 
+  objects:
+  - objectAnimationName: Black Slime
+    objectAnimationTextures:
+    - {fileID: 2800000, guid: aea530adaf5d36449963b1699a695045, type: 3}
+    - {fileID: 2800000, guid: 1c83ec22f7599a44eb322beb6e410162, type: 3}
+    - {fileID: 2800000, guid: 7e5c782db1b3af74ca27777696670b22, type: 3}
+    - {fileID: 2800000, guid: eb18fa64e024a5c43849bb71bb817801, type: 3}
+    - {fileID: 2800000, guid: aea530adaf5d36449963b1699a695045, type: 3}
+  - objectAnimationName: Blue Slime
+    objectAnimationTextures:
+    - {fileID: 2800000, guid: afd793b1787964e44aa4ce39e16e5bcf, type: 3}
+    - {fileID: 2800000, guid: 7f80190987e0f284ea3fd8fe384c42c4, type: 3}
+    - {fileID: 2800000, guid: 8c24cf91b58c9254d81b0bcc36ed8d4e, type: 3}
+    - {fileID: 2800000, guid: 142ba3fb4fb2f944b93da14a0394fce1, type: 3}
+    - {fileID: 2800000, guid: afd793b1787964e44aa4ce39e16e5bcf, type: 3}
+  - objectAnimationName: Green Slime
+    objectAnimationTextures:
+    - {fileID: 2800000, guid: 1c856a67ba3477842ba5c768a51a1cb4, type: 3}
+    - {fileID: 2800000, guid: 087de982360df8f44a43af33987ee552, type: 3}
+    - {fileID: 2800000, guid: fb620fe0f9f46e54ab6a9717eff2c16a, type: 3}
+    - {fileID: 2800000, guid: ef18bf0f3bb56cd4f89f1c62b3d61bc3, type: 3}
+    - {fileID: 2800000, guid: 1c856a67ba3477842ba5c768a51a1cb4, type: 3}
+  - objectAnimationName: Red Slime
+    objectAnimationTextures:
+    - {fileID: 2800000, guid: 9891b7cecef70924890814f079a4b8fc, type: 3}
+    - {fileID: 2800000, guid: a5469ed2fe3777d4ea816b6edb278616, type: 3}
+    - {fileID: 2800000, guid: 1aae1cafdfbf61849a1d22f0d27dc22b, type: 3}
+    - {fileID: 2800000, guid: b4cdb762a19cd024f9a0aa06e8601759, type: 3}
+    - {fileID: 2800000, guid: 9891b7cecef70924890814f079a4b8fc, type: 3}
+  - objectAnimationName: Yellow Slime
+    objectAnimationTextures:
+    - {fileID: 2800000, guid: aa2fdb0c334a1dc41ac11dd0d137ab2d, type: 3}
+    - {fileID: 2800000, guid: 106a8a82424f28b4691af9423048e111, type: 3}
+    - {fileID: 2800000, guid: d1e2152391cd5b84a9264131dc61fafe, type: 3}
+    - {fileID: 2800000, guid: 2d93f073efb41594f8df56fa68a6e197, type: 3}
+    - {fileID: 2800000, guid: aa2fdb0c334a1dc41ac11dd0d137ab2d, type: 3}
+  - objectAnimationName: Magic Slime
+    objectAnimationTextures:
+    - {fileID: 2800000, guid: 7e84ad18ee0ba6f408407c60460e5e4d, type: 3}
+    - {fileID: 2800000, guid: 27c0b75baed73974892d5e1383bb4fb8, type: 3}
+    - {fileID: 2800000, guid: e17a897db2c942b489eb741d7b19fd59, type: 3}
+    - {fileID: 2800000, guid: 40ebea0b2b1619c4494a015a27639a96, type: 3}
+    - {fileID: 2800000, guid: 7e84ad18ee0ba6f408407c60460e5e4d, type: 3}
+  - objectAnimationName: Tiger Shark Slime
+    objectAnimationTextures:
+    - {fileID: 2800000, guid: 81af6409d9daa6644ad4aa5ce6439f88, type: 3}
+    - {fileID: 2800000, guid: 4ed45c286a2925744a5e3d1ccb73be48, type: 3}
+    - {fileID: 2800000, guid: 90e262789e8ee7b46ba31ccb01279c2f, type: 3}
+    - {fileID: 2800000, guid: 7d42804741fe5a04eaf859a88358d735, type: 3}
+    - {fileID: 2800000, guid: 81af6409d9daa6644ad4aa5ce6439f88, type: 3}
+  - objectAnimationName: Electron Slime
+    objectAnimationTextures:
+    - {fileID: 2800000, guid: 9cf01d9f38f4ee942b8d209ba4a428ed, type: 3}
+    - {fileID: 2800000, guid: 0b333e75f31780e4886515d951888fa4, type: 3}
+    - {fileID: 2800000, guid: 008d3526a04936e45b4a1869480e320e, type: 3}
+    - {fileID: 2800000, guid: 02e29c45c9ce9c04ea3d6a842fb01a60, type: 3}
+    - {fileID: 2800000, guid: 9cf01d9f38f4ee942b8d209ba4a428ed, type: 3}
+  - objectAnimationName: Crab Slime
+    objectAnimationTextures:
+    - {fileID: 2800000, guid: 9feafaac3a586584387c1b5f59a8263a, type: 3}
+    - {fileID: 2800000, guid: 03b4cac3e5a26ca4dafdfff9d68b3dcd, type: 3}
+    - {fileID: 2800000, guid: 348c0074a04867843b52b61797e5b6dd, type: 3}
+    - {fileID: 2800000, guid: 71b11233f346449458edee1a4568d32f, type: 3}
+    - {fileID: 2800000, guid: 9feafaac3a586584387c1b5f59a8263a, type: 3}
+  - objectAnimationName: Sand Slime
+    objectAnimationTextures:
+    - {fileID: 2800000, guid: 351e7d7f08d54b447b1df750b87c4cde, type: 3}
+    - {fileID: 2800000, guid: 1974e119d012d1344805a1f8184ccdbd, type: 3}
+    - {fileID: 2800000, guid: a9e24a6d841d40a4b9c6e9c1597da4ea, type: 3}
+    - {fileID: 2800000, guid: 3edb99ede8839994980a4aa2da54203d, type: 3}
+    - {fileID: 2800000, guid: 351e7d7f08d54b447b1df750b87c4cde, type: 3}
+  - objectAnimationName: Mummy Slime
+    objectAnimationTextures:
+    - {fileID: 2800000, guid: 5b091dfa2bab8bb4cb8b7b867d7b95b5, type: 3}
+    - {fileID: 2800000, guid: 95ef57e94b79dad4da920beaedbccfbc, type: 3}
+    - {fileID: 2800000, guid: 04503511bb6bdd64a99b74eb23d46a27, type: 3}
+    - {fileID: 2800000, guid: 1a088b822caee464d892a779a8ffc5ac, type: 3}
+    - {fileID: 2800000, guid: 5b091dfa2bab8bb4cb8b7b867d7b95b5, type: 3}
+  - objectAnimationName: Ice Slime
+    objectAnimationTextures:
+    - {fileID: 2800000, guid: 4ab191383f18a71418a2ba906a585e51, type: 3}
+    - {fileID: 2800000, guid: d4aa2189b7b95c3489282cab14e0409d, type: 3}
+    - {fileID: 2800000, guid: 68c1ce66965bf08409215c0ba7865a6c, type: 3}
+    - {fileID: 2800000, guid: 1addf1c275c583646badde8d5ae5fc85, type: 3}
+    - {fileID: 2800000, guid: 4ab191383f18a71418a2ba906a585e51, type: 3}
+  - objectAnimationName: Cactus Slime
+    objectAnimationTextures:
+    - {fileID: 2800000, guid: 890d78a829af55a47875e274def960d4, type: 3}
+    - {fileID: 2800000, guid: a3808cb088629ff4ca653c2931dedf81, type: 3}
+    - {fileID: 2800000, guid: a6c84a980e3221a4795cd046af11bf4e, type: 3}
+    - {fileID: 2800000, guid: 9ea7efe7aa0a5da46b9a6e79b68fa91b, type: 3}
+    - {fileID: 2800000, guid: 890d78a829af55a47875e274def960d4, type: 3}
+  - objectAnimationName: Diamond Slime
+    objectAnimationTextures:
+    - {fileID: 2800000, guid: 4b7c33038949f5b46b4ae43d30c793ad, type: 3}
+    - {fileID: 2800000, guid: 94256000b7a903749aadddccc31a8808, type: 3}
+    - {fileID: 2800000, guid: 85675376e51e22b49861b367a049daff, type: 3}
+    - {fileID: 2800000, guid: cfdd6164499f0c644b4ab1de95b392d6, type: 3}
+    - {fileID: 2800000, guid: 4b7c33038949f5b46b4ae43d30c793ad, type: 3}
+  - objectAnimationName: Obsidian Slime
+    objectAnimationTextures:
+    - {fileID: 2800000, guid: e551a3826321a524985292199cf410b3, type: 3}
+    - {fileID: 2800000, guid: 5fa3e07bb41e4a94b90e87cb62cf8196, type: 3}
+    - {fileID: 2800000, guid: ad2e763c9b2328c428de2fe2d0f228ed, type: 3}
+    - {fileID: 2800000, guid: f9016bb644b00634f8a2e1fb5faccc3e, type: 3}
+    - {fileID: 2800000, guid: e551a3826321a524985292199cf410b3, type: 3}
+  - objectAnimationName: Wildman Slime
+    objectAnimationTextures:
+    - {fileID: 2800000, guid: e1db9ad041d59394088c3929c216809a, type: 3}
+    - {fileID: 2800000, guid: b6812f0e4b051c24c80b53d18e97036b, type: 3}
+    - {fileID: 2800000, guid: 006d2f7245dad4c46aae007c16c6b0bc, type: 3}
+    - {fileID: 2800000, guid: b67746383ac0b9d4e87377ce132ccbe9, type: 3}
+    - {fileID: 2800000, guid: e1db9ad041d59394088c3929c216809a, type: 3}
+  - objectAnimationName: Vine Slime
+    objectAnimationTextures:
+    - {fileID: 2800000, guid: 0e00cd01aeebb3a46980ecba6074d2bb, type: 3}
+    - {fileID: 2800000, guid: 00f54d78da3dff6428ae3e261a936f86, type: 3}
+    - {fileID: 2800000, guid: f338ae6ecd5ca674a9471759ced178f9, type: 3}
+    - {fileID: 2800000, guid: 1ed0074ab1cb435429ad211e91ef8fbf, type: 3}
+    - {fileID: 2800000, guid: 0e00cd01aeebb3a46980ecba6074d2bb, type: 3}
+  - objectAnimationName: Mushroom Slime
+    objectAnimationTextures:
+    - {fileID: 2800000, guid: 113acccba3571d740b68a997c5c85387, type: 3}
+    - {fileID: 2800000, guid: 745fed36a038a0040a4d2dc67e242d30, type: 3}
+    - {fileID: 2800000, guid: fc8ad4c073a1ba44cb3b19d1e2a986e8, type: 3}
+    - {fileID: 2800000, guid: 470a1c80f4e526247845cfe7c15d9a8b, type: 3}
+    - {fileID: 2800000, guid: 113acccba3571d740b68a997c5c85387, type: 3}
+  - objectAnimationName: Assassin Slime
+    objectAnimationTextures:
+    - {fileID: 2800000, guid: 9708b311a04d148449fab616988e716d, type: 3}
+    - {fileID: 2800000, guid: 309d9482094b34a44ab2363b22ab30b7, type: 3}
+    - {fileID: 2800000, guid: 91e9441875f7b1f46be6b0944e9500fd, type: 3}
+    - {fileID: 2800000, guid: 4d5bcb8e1ba87034fb4708f28484efff, type: 3}
+    - {fileID: 2800000, guid: 9708b311a04d148449fab616988e716d, type: 3}
+  - objectAnimationName: Black Hole Slime
+    objectAnimationTextures:
+    - {fileID: 2800000, guid: b0d1c95a7430d6e4fac32178f0a5baeb, type: 3}
+    - {fileID: 2800000, guid: e13faba6a8699484399003c6a0d88f7a, type: 3}
+    - {fileID: 2800000, guid: b1e434007c5e691449721a205da987e2, type: 3}
+    - {fileID: 2800000, guid: 87dc9b777e89c4e4c9928f39bf99b716, type: 3}
+    - {fileID: 2800000, guid: b0d1c95a7430d6e4fac32178f0a5baeb, type: 3}
+  - objectAnimationName: Fire Slime
+    objectAnimationTextures:
+    - {fileID: 2800000, guid: 49458707f34ee69468a2e6c6f976c902, type: 3}
+    - {fileID: 2800000, guid: c90c48a8031290140bf157139f19a3fb, type: 3}
+    - {fileID: 2800000, guid: d75d744c2e99303479d31010d00ffff4, type: 3}
+    - {fileID: 2800000, guid: bcdb532bb77ed9b4e84897c53933e51f, type: 3}
+    - {fileID: 2800000, guid: 49458707f34ee69468a2e6c6f976c902, type: 3}
+  - objectAnimationName: Merchant Slime
+    objectAnimationTextures:
+    - {fileID: 2800000, guid: 9ec93304e7f19194bbf63ada52dae282, type: 3}
+    - {fileID: 2800000, guid: 0c2b6d79ad259d240b50d72cba7d1cf3, type: 3}
+    - {fileID: 2800000, guid: aee089e868c9b7a46b24e1ea22bb21de, type: 3}
+    - {fileID: 2800000, guid: 10d4dea2147aa814a81b82e19c7b5709, type: 3}
+    - {fileID: 2800000, guid: 9ec93304e7f19194bbf63ada52dae282, type: 3}
+  - objectAnimationName: Cooker Slime
+    objectAnimationTextures:
+    - {fileID: 2800000, guid: 4c1bcba664adb224a9c869fdf5c7b5cc, type: 3}
+    - {fileID: 2800000, guid: f5349a0335a7fd148ae2bfbf1b56c02f, type: 3}
+    - {fileID: 2800000, guid: f388549686e8d744c9fe47c4eccd66d7, type: 3}
+    - {fileID: 2800000, guid: 93e867a8f94ac6e4a95a2d5d0beb38de, type: 3}
+    - {fileID: 2800000, guid: 4c1bcba664adb224a9c869fdf5c7b5cc, type: 3}
+  - objectAnimationName: Sky Slime
+    objectAnimationTextures:
+    - {fileID: 2800000, guid: bcceb871c32043c4da9858f8dc8c05c2, type: 3}
+    - {fileID: 2800000, guid: 2f98885b04751da49af331f3453fb44f, type: 3}
+    - {fileID: 2800000, guid: ff4a6f96dcb3d2d45a396b88236a0e17, type: 3}
+    - {fileID: 2800000, guid: 36272fb388c3ae94fa07c6b5c7cc12db, type: 3}
+    - {fileID: 2800000, guid: bcceb871c32043c4da9858f8dc8c05c2, type: 3}
+  - objectAnimationName: Darkness Slime
+    objectAnimationTextures:
+    - {fileID: 2800000, guid: ed76499c23d166d45b82e0c7fe6f644d, type: 3}
+    - {fileID: 2800000, guid: 6ee0f08c1ad4b3b45ba0358f14eb46e4, type: 3}
+    - {fileID: 2800000, guid: 5471907536ce0b54fb0e3f12ed62bcde, type: 3}
+    - {fileID: 2800000, guid: 217b7c55fa9f6d0458448459343c8c50, type: 3}
+    - {fileID: 2800000, guid: ed76499c23d166d45b82e0c7fe6f644d, type: 3}
+  - objectAnimationName: Lightning Slime
+    objectAnimationTextures:
+    - {fileID: 2800000, guid: 8630fb6c32723c64692197cd4b5140d4, type: 3}
+    - {fileID: 2800000, guid: efec8038e9c0ff541b2441718349b5b4, type: 3}
+    - {fileID: 2800000, guid: b580a8882ca4d0b44b877fbbac113a43, type: 3}
+    - {fileID: 2800000, guid: 310ebc10c3f98704aacb6024b9cdd8da, type: 3}
+    - {fileID: 2800000, guid: 8630fb6c32723c64692197cd4b5140d4, type: 3}

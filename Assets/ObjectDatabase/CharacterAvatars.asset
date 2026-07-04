@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b639cfb5d5716f74fa740f4a3367e0c7, type: 3}
+  m_Name: CharacterAvatars
+  m_EditorClassIdentifier: 
+  objects:
+  - objectName: Skin 1
+    objectTexture: {fileID: 2800000, guid: 05eebc5e75a4c8544b0410bb3e1fc6f3, type: 3}
+  - objectName: Skin 2
+    objectTexture: {fileID: 2800000, guid: 111b0f0d4a36d394d981ff149e45fdea, type: 3}
+  - objectName: Skin 3
+    objectTexture: {fileID: 2800000, guid: 34854e0019cef2c45ab72251cde66068, type: 3}
+  - objectName: Skin 4
+    objectTexture: {fileID: 2800000, guid: c8c46666ed7d19044904bde349c712b3, type: 3}
+  - objectName: Skin 5
+    objectTexture: {fileID: 2800000, guid: 84cfabcb5a4fcf645b6698bd03cf25ce, type: 3}
+  - objectName: Skin 6
+    objectTexture: {fileID: 2800000, guid: c8a35bc35567ddf4899742fe49f7bb2e, type: 3}
+  - objectName: Skin 7
+    objectTexture: {fileID: 2800000, guid: 22d3c8c2caf2a764581647f8f257bb15, type: 3}
+  - objectName: Skin 8
+    objectTexture: {fileID: 2800000, guid: 29cd8c48df3834342b0c055db238332f, type: 3}

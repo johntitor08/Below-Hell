@@ -1,0 +1,15 @@
+{
+    "name": "FirebaseAI",
+    "includePlatforms": [
+        "Editor",
+        "Android",
+        "iOS",
+        "WindowsStandalone64",
+        "WindowsStandalone32",
+        "LinuxStandalone64",
+        "macOSStandalone"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "autoReferenced": true
+}

@@ -1,0 +1,67 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b639cfb5d5716f74fa740f4a3367e0c7, type: 3}
+  m_Name: CharacterSkins
+  m_EditorClassIdentifier: 
+  objects:
+  - objectName: Black Slime
+    objectTexture: {fileID: 2800000, guid: cd7598bd50dab5f41b63ad6a5adf2b0a, type: 3}
+  - objectName: Blue Slime
+    objectTexture: {fileID: 2800000, guid: efaadfa9f7877b7438893d7b9bacf452, type: 3}
+  - objectName: Green Slime
+    objectTexture: {fileID: 2800000, guid: 2277dc0ebfed3cc4c9b052415a7df0bb, type: 3}
+  - objectName: Red Slime
+    objectTexture: {fileID: 2800000, guid: 103741211770bc74eafc4c29edb2e5b7, type: 3}
+  - objectName: Yellow Slime
+    objectTexture: {fileID: 2800000, guid: cd74176820bd48e4fb3e6cd1fcc6f85a, type: 3}
+  - objectName: Magic Slime
+    objectTexture: {fileID: 2800000, guid: 40a2ede3eaf8d934a88b224c1e23f92a, type: 3}
+  - objectName: Tiger Shark Slime
+    objectTexture: {fileID: 2800000, guid: 86099d0e4a2251a42bed46a68e3222eb, type: 3}
+  - objectName: Electron Slime
+    objectTexture: {fileID: 2800000, guid: 1584f3bb14241304bb93e3ca6d828d63, type: 3}
+  - objectName: Crab Slime
+    objectTexture: {fileID: 2800000, guid: 4803d7f6f6926ac4daa2e13dacc6c450, type: 3}
+  - objectName: Sand Slime
+    objectTexture: {fileID: 2800000, guid: b640176d052c50943a6f38597d46d559, type: 3}
+  - objectName: Mummy Slime
+    objectTexture: {fileID: 2800000, guid: c28bfe6b103c31e4eabbf361017b73f6, type: 3}
+  - objectName: Ice Slime
+    objectTexture: {fileID: 2800000, guid: 84e63b94357682c4793a965a897e6d1a, type: 3}
+  - objectName: Cactus Slime
+    objectTexture: {fileID: 2800000, guid: 19d3503c1669f624ba73c4a29e6df122, type: 3}
+  - objectName: Diamond Slime
+    objectTexture: {fileID: 2800000, guid: 17efc1a0b8e1d24449aef199ee95551c, type: 3}
+  - objectName: Obsidian Slime
+    objectTexture: {fileID: 2800000, guid: 910ccd84193ff4949a1f71dbbe4435fd, type: 3}
+  - objectName: Wildman Slime
+    objectTexture: {fileID: 2800000, guid: 0da4e15ef780e9d44a60c3e696936f8a, type: 3}
+  - objectName: Vine Slime
+    objectTexture: {fileID: 2800000, guid: 93cf1c2a82d01e447add90c455ab94b2, type: 3}
+  - objectName: Mushroom Slime
+    objectTexture: {fileID: 2800000, guid: d5d6a87da9d33f24b908798578be3581, type: 3}
+  - objectName: Assassin Slime
+    objectTexture: {fileID: 2800000, guid: 446dfdc72714a4e40a7138c58fe1c2f1, type: 3}
+  - objectName: Black Hole Slime
+    objectTexture: {fileID: 2800000, guid: 4eeea4f9222f0074e8f3b40d0abd5f21, type: 3}
+  - objectName: Fire Slime
+    objectTexture: {fileID: 2800000, guid: 07d61e0c2ced4be4d9e98e08f220a536, type: 3}
+  - objectName: Merchant Slime
+    objectTexture: {fileID: 2800000, guid: 0ccee697df3967841b030a95ff8dcc8a, type: 3}
+  - objectName: Cooker Slime
+    objectTexture: {fileID: 2800000, guid: 71f0957e74f285b4088f0106d60f2cb1, type: 3}
+  - objectName: Sky Slime
+    objectTexture: {fileID: 2800000, guid: 8420aa49346c32948a016ff38caa1ccf, type: 3}
+  - objectName: Darkness Slime
+    objectTexture: {fileID: 2800000, guid: 228d3e02b0bd016478d544441e140337, type: 3}
+  - objectName: Lightning Slime
+    objectTexture: {fileID: 2800000, guid: 7eeff564ba2fbbc449f275098713f210, type: 3}

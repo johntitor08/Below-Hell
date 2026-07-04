@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b639cfb5d5716f74fa740f4a3367e0c7, type: 3}
+  m_Name: InventoryItems
+  m_EditorClassIdentifier: 
+  objects:
+  - objectName: Item 1
+    objectTexture: {fileID: 2800000, guid: 3702ebe11ee65384fb151a06cc4f74d3, type: 3}
+  - objectName: Item 2
+    objectTexture: {fileID: 2800000, guid: e4ab56e9cf6d7a94cbb8a943782d4ddf, type: 3}
+  - objectName: Item 3
+    objectTexture: {fileID: 2800000, guid: 7863d2f05bfaceb479507a36d9948455, type: 3}
+  - objectName: Item 4
+    objectTexture: {fileID: 2800000, guid: 5ecffeb31ad03ee4fadb7b79ca9b520d, type: 3}
+  - objectName: Item 5
+    objectTexture: {fileID: 2800000, guid: 53952098d0dfece4a832935055050c81, type: 3}
+  - objectName: Item 6
+    objectTexture: {fileID: 2800000, guid: 3432ffd61688bb64ab92fe9114fddc52, type: 3}
+  - objectName: Item 7
+    objectTexture: {fileID: 2800000, guid: 46db88eca02122b4ca5708ac110317a1, type: 3}
+  - objectName: Item 8
+    objectTexture: {fileID: 2800000, guid: b670062577ca4fa4484e43826af53486, type: 3}
+  - objectName: Nuke
+    objectTexture: {fileID: 2800000, guid: 4613590329355e84bb0d2d763cccbb75, type: 3}
+  - objectName: Rocket
+    objectTexture: {fileID: 2800000, guid: 5e00ad56e1e485a4293cdbd4887b6da6, type: 3}
