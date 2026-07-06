@@ -100,7 +100,24 @@ public class ServicesManager : MonoBehaviour
             if (heartbeatTimer < 0)
             {
                 heartbeatTimer = 15;
-                await LobbyService.Instance.SendHeartbeatPingAsync(hostLobby.Id);
+
+                try
+                {
+                    await LobbyService.Instance.SendHeartbeatPingAsync(hostLobby.Id);
+
+                }
+                catch (LobbyServiceException e)
+                {
+                    if (e.Reason == LobbyExceptionReason.LobbyNotFound)
+                    {
+                        hostLobby = null;
+                        joinedLobby = null;
+
+                    }
+                    else
+                        Debug.LogError(e.Message);
+
+                }
 
             }
 
@@ -117,8 +134,25 @@ public class ServicesManager : MonoBehaviour
             if (lobbyUpdateTimer < 0)
             {
                 lobbyUpdateTimer = 5;
-                Lobby lobby = await LobbyService.Instance.GetLobbyAsync(joinedLobby.Id);
-                joinedLobby = lobby;
+
+                try
+                {
+                    Lobby lobby = await LobbyService.Instance.GetLobbyAsync(joinedLobby.Id);
+                    joinedLobby = lobby;
+
+                }
+                catch (LobbyServiceException e)
+                {
+                    if (e.Reason == LobbyExceptionReason.LobbyNotFound)
+                    {
+                        hostLobby = null;
+                        joinedLobby = null;
+
+                    }
+                    else
+                        Debug.LogError(e.Message);
+
+                }
 
             }
 
@@ -209,22 +243,15 @@ public class ServicesManager : MonoBehaviour
 
             });
 
-#if !UNITY_WEBGL
-
-            NetworkManager.Singleton.GetComponent<UnityTransport>().SetHostRelayData(
-                allocation.RelayServer.IpV4, (ushort)allocation.RelayServer.Port,
-                allocation.AllocationIdBytes, allocation.Key,
-                allocation.ConnectionData);
-
-#else
-
-            NetworkManager.Singleton.GetComponent<UnityTransport>().UseWebSockets = true;
-            NetworkManager.Singleton.GetComponent<UnityTransport>().SetHostRelayData(
+            // wss on all platforms: WebGL clients can only connect over WebSockets,
+            // so a desktop host must accept wss too for cross-play. Desktop UTP
+            // supports the WebSocket interface, so this works in-editor as well.
+            UnityTransport transport = NetworkManager.Singleton.GetComponent<UnityTransport>();
+            transport.UseWebSockets = true;
+            transport.SetHostRelayData(
                 allocation.RelayServer.IpV4, (ushort)allocation.RelayServer.Port,
                 allocation.AllocationIdBytes, allocation.Key,
                 allocation.ConnectionData, isSecure: true);
-
-#endif
             hostLobby = lobby;
             joinedLobby = lobby;
             StartHost();
@@ -298,22 +325,13 @@ public class ServicesManager : MonoBehaviour
             string relayJoinCode = lobby.Data["RelayJoinCode"].Value;
             JoinAllocation joinAllocation = await RelayService.Instance.JoinAllocationAsync(relayJoinCode);
 
-#if !UNITY_WEBGL
-
-            NetworkManager.Singleton.GetComponent<UnityTransport>().SetClientRelayData(
-                joinAllocation.RelayServer.IpV4, (ushort)joinAllocation.RelayServer.Port,
-                joinAllocation.AllocationIdBytes, joinAllocation.Key,
-                joinAllocation.ConnectionData, joinAllocation.HostConnectionData);
-
-#else
-
-            NetworkManager.Singleton.GetComponent<UnityTransport>().UseWebSockets = true;
-            NetworkManager.Singleton.GetComponent<UnityTransport>().SetClientRelayData(
+            // wss on all platforms so WebGL and desktop clients can share a host.
+            UnityTransport transport = NetworkManager.Singleton.GetComponent<UnityTransport>();
+            transport.UseWebSockets = true;
+            transport.SetClientRelayData(
                 joinAllocation.RelayServer.IpV4, (ushort)joinAllocation.RelayServer.Port,
                 joinAllocation.AllocationIdBytes, joinAllocation.Key,
                 joinAllocation.ConnectionData, joinAllocation.HostConnectionData, isSecure: true);
-
-#endif
             joinedLobby = lobby;
             StartClient();
 
@@ -352,22 +370,13 @@ public class ServicesManager : MonoBehaviour
             string relayJoinCode = lobby.Data["RelayJoinCode"].Value;
             JoinAllocation joinAllocation = await RelayService.Instance.JoinAllocationAsync(relayJoinCode);
 
-#if !UNITY_WEBGL
-
-            NetworkManager.Singleton.GetComponent<UnityTransport>().SetClientRelayData(
-                joinAllocation.RelayServer.IpV4, (ushort)joinAllocation.RelayServer.Port,
-                joinAllocation.AllocationIdBytes, joinAllocation.Key,
-                joinAllocation.ConnectionData, joinAllocation.HostConnectionData);
-
-#else
-
-            NetworkManager.Singleton.GetComponent<UnityTransport>().UseWebSockets = true;
-            NetworkManager.Singleton.GetComponent<UnityTransport>().SetClientRelayData(
+            // wss on all platforms so WebGL and desktop clients can share a host.
+            UnityTransport transport = NetworkManager.Singleton.GetComponent<UnityTransport>();
+            transport.UseWebSockets = true;
+            transport.SetClientRelayData(
                 joinAllocation.RelayServer.IpV4, (ushort)joinAllocation.RelayServer.Port,
                 joinAllocation.AllocationIdBytes, joinAllocation.Key,
                 joinAllocation.ConnectionData, joinAllocation.HostConnectionData, isSecure: true);
-
-#endif
             joinedLobby = lobby;
             StartClient();
 
@@ -399,22 +408,13 @@ public class ServicesManager : MonoBehaviour
             string relayJoinCode = lobby.Data["RelayJoinCode"].Value;
             JoinAllocation joinAllocation = await RelayService.Instance.JoinAllocationAsync(relayJoinCode);
 
-#if !UNITY_WEBGL
-
-            NetworkManager.Singleton.GetComponent<UnityTransport>().SetClientRelayData(
-                joinAllocation.RelayServer.IpV4, (ushort)joinAllocation.RelayServer.Port,
-                joinAllocation.AllocationIdBytes, joinAllocation.Key,
-                joinAllocation.ConnectionData, joinAllocation.HostConnectionData);
-
-#else
-
-            NetworkManager.Singleton.GetComponent<UnityTransport>().UseWebSockets = true;
-            NetworkManager.Singleton.GetComponent<UnityTransport>().SetClientRelayData(
+            // wss on all platforms so WebGL and desktop clients can share a host.
+            UnityTransport transport = NetworkManager.Singleton.GetComponent<UnityTransport>();
+            transport.UseWebSockets = true;
+            transport.SetClientRelayData(
                 joinAllocation.RelayServer.IpV4, (ushort)joinAllocation.RelayServer.Port,
                 joinAllocation.AllocationIdBytes, joinAllocation.Key,
                 joinAllocation.ConnectionData, joinAllocation.HostConnectionData, isSecure: true);
-
-#endif
             joinedLobby = lobby;
             StartClient();
 
