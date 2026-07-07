@@ -13,6 +13,7 @@ using UnityEngine.Networking;
 using TMPro;
 using System.Collections;
 using Unity.Netcode;
+using Unity.Collections;
 using UnityEngine.UI;
 using System.Collections.Generic;
 using Unity.Services.Lobbies.Models;
@@ -49,13 +50,11 @@ public class MPSVCharacterComponents : NetworkBehaviour
     [SerializeField] private LayerMask chestLayer;
     [SerializeField] private TMP_Text usernameText;
     [SerializeField] private Transform objectLaunchPoint;
-    private List<string> playerNames = new();
-    private Dictionary<string, int> selectedCharacterSkins = new();
+    private readonly NetworkVariable<FixedString64Bytes> netNickname = new(writePerm: NetworkVariableWritePermission.Owner);
+    private readonly NetworkVariable<int> netSkinIndex = new(-1, writePerm: NetworkVariableWritePermission.Owner);
     private List<PlayerNameItem> playerNameItems = new();
     private bool isMapCompleted;
     private string winnerPlayerNickname;
-    private string messagedPlayerNickname;
-    private string messagedPlayerMessageText;
     private GameObject emoji;
     private int mapIndex;
     private int mapBackground;
@@ -70,6 +69,20 @@ public class MPSVCharacterComponents : NetworkBehaviour
     public override void OnNetworkSpawn()
     {
         base.OnNetworkSpawn();
+
+        // The host is the Shaman (MPSVGameManager adds ShamanController on the host),
+        // not a parkour player. Remove the character NGO auto-spawns for the host so
+        // the first player is only the Shaman and does not run character setup below.
+        if (OwnerClientId == NetworkManager.ServerClientId)
+        {
+            if (IsServer)
+                NetworkObject.Despawn();
+            else
+                gameObject.SetActive(false);
+
+            return;
+        }
+
         userManager = GameObject.Find("UserData").GetComponent<UserManager>();
         servicesManager = GameObject.Find("NetworkManager").GetComponent<ServicesManager>();
         gameManager = GameObject.Find("GameManager").GetComponent<MPSVGameManager>();
@@ -77,28 +90,21 @@ public class MPSVCharacterComponents : NetworkBehaviour
         gameManager.registrationDateText.text = "Registration Date: " + userManager.user.registrationDate.ToString().Split(' ')[0];
         GameObject[] players = GameObject.FindGameObjectsWithTag("Player");
 
-        foreach (Player player in servicesManager.joinedLobby.Players)
+        // Each player's nickname and skin are networked and written by their owner,
+        // so every client shows the correct identity per character (previously names
+        // were matched to characters by arbitrary FindGameObjectsWithTag order and
+        // skins used the local user's skin for every character).
+        netNickname.OnValueChanged += (_, __) => ApplyNickname();
+        netSkinIndex.OnValueChanged += (_, __) => ApplySkin();
+
+        if (IsOwner)
         {
-            if (!playerNames.Contains(player.Data["PlayerName"].Value))
-                playerNames.Add(player.Data["PlayerName"].Value);
+            netNickname.Value = userManager.user.username;
+            netSkinIndex.Value = userManager.user.selectedCharacterSkin;
         }
 
-        usernameText.text = char.ToUpper(userManager.user.username[0]) + userManager.user.username.Substring(1);
-
-        int playerIndex = 0;
-
-        foreach (GameObject player in players)
-        {
-            TMP_Text nameText = player.GetComponentInChildren<Canvas>().transform.Find("PlayerName").GetComponent<TMP_Text>();
-
-            if (playerIndex < playerNames.Count)
-            {
-                string pName = playerNames[playerIndex];
-                nameText.text = pName.Length > 0 ? char.ToUpper(pName[0]) + pName[1..] : pName;
-            }
-
-            playerIndex++;
-        }
+        ApplyNickname();
+        ApplySkin();
 
 #if UNITY_WEBGL
 
@@ -117,15 +123,6 @@ public class MPSVCharacterComponents : NetworkBehaviour
         {
             if (player != gameObject)
                 Physics2D.IgnoreCollision(GetComponent<Collider2D>(), player.GetComponent<Collider2D>());
-        }
-
-        if (gameObject.name.Contains("Slime"))
-        {
-            ObjectBase objectBase = gameManager.slimesDatabase.GetObject(userManager.user.selectedCharacterSkin);
-            Texture2D characterTexture = objectBase.objectTexture;
-            Sprite characterSprite = Sprite.Create(characterTexture, new Rect(0, 0, characterTexture.width, characterTexture.height), Vector2.one / 2, 300);
-            GetComponent<SpriteRenderer>().sprite = characterSprite;
-            SetCharacterSkin();
         }
 
         if (IsOwner)
@@ -313,11 +310,22 @@ public class MPSVCharacterComponents : NetworkBehaviour
     private bool IsFinished() => Physics2D.OverlapCircle(groundCheck.position, 0.2f, finishLayer);
     private bool IsWatered() => Physics2D.OverlapCircle(groundCheck.position, 0.2f, waterLayer);
 
-    private void SetCharacterSkin()
+    private void ApplyNickname()
     {
-        if (!selectedCharacterSkins.ContainsKey(userManager.user.userID))
-            StartCoroutine(GetSelectedCharacterSkinFromDatabase(userManager.user.userID));
+        string nickname = netNickname.Value.ToString();
+        if (string.IsNullOrEmpty(nickname)) return;
+        usernameText.text = char.ToUpper(nickname[0]) + nickname.Substring(1);
     }
+
+    private void ApplySkin()
+    {
+        if (!gameObject.name.Contains("Slime")) return;
+        int skin = netSkinIndex.Value;
+        if (skin < 0) return;
+        Texture2D texture = gameManager.slimesDatabase.GetObject(skin).objectTexture;
+        GetComponent<SpriteRenderer>().sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), Vector2.one / 2, 300);
+    }
+
 
     private void WallSlide()
     {
@@ -341,10 +349,10 @@ public class MPSVCharacterComponents : NetworkBehaviour
 
     private IEnumerator SlimeJumpAnimation()
     {
-        if (!selectedCharacterSkins.ContainsKey(userManager.user.userID))
+        if (netSkinIndex.Value < 0)
             yield break;
 
-        ObjectAnimationBase slimeJumpAnimation = gameManager.slimesJumpDatabase.GetObject(selectedCharacterSkins[userManager.user.userID]);
+        ObjectAnimationBase slimeJumpAnimation = gameManager.slimesJumpDatabase.GetObject(netSkinIndex.Value);
 
         for (int i = 0; i < slimeJumpAnimation.objectAnimationTextures.Length; i++)
         {
@@ -358,10 +366,10 @@ public class MPSVCharacterComponents : NetworkBehaviour
 
     private IEnumerator SlimeFallAnimation()
     {
-        if (!selectedCharacterSkins.ContainsKey(userManager.user.userID))
+        if (netSkinIndex.Value < 0)
             yield break;
 
-        ObjectAnimationBase slimeFallAnimation = gameManager.slimesFallDatabase.GetObject(selectedCharacterSkins[userManager.user.userID]);
+        ObjectAnimationBase slimeFallAnimation = gameManager.slimesFallDatabase.GetObject(netSkinIndex.Value);
 
         for (int i = 0; i < slimeFallAnimation.objectAnimationTextures.Length; i++)
         {
@@ -454,59 +462,48 @@ public class MPSVCharacterComponents : NetworkBehaviour
 
     private void SendMessage()
     {
-        SendMessageServerRpc(userManager.user.username, gameManager.messageInputField.text);
+        string message = gameManager.messageInputField.text;
+        if (string.IsNullOrWhiteSpace(message)) return;
 
-        if (!IsServer)
-        {
-            messagedPlayerNickname = userManager.user.username;
-            messagedPlayerMessageText = gameManager.messageInputField.text;
-            DisplayMessage(messagedPlayerNickname + ": " + messagedPlayerMessageText);
-        }
+        // Data travels as RPC parameters so remote clients render it correctly (the
+        // old version relied on instance fields that were empty on non-sender clients).
+        SendMessageServerRpc(userManager.user.username, message);
+        gameManager.messageInputField.text = string.Empty;
+    }
+
+    // Lets the Shaman (the host/server, which has no player object) broadcast a chat
+    // line through any spawned player object so every client sees it.
+    public void ServerBroadcastChat(string username, string message)
+    {
+        if (IsServer) BroadcastMessageClientRpc(username, message);
     }
 
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-    private void SendMessageServerRpc(string username, string message) => SendMessageClientRpc(username, message);
+    private void SendMessageServerRpc(string username, string message) => BroadcastMessageClientRpc(username, message);
 
     [ClientRpc]
-    private void SendMessageClientRpc(string username, string message)
+    private void BroadcastMessageClientRpc(string username, string message)
     {
-        if (IsServer)
-        {
-            messagedPlayerNickname = username;
-            messagedPlayerMessageText = message;
-        }
-        else
-        {
-            messagedPlayerNickname = userManager.user.username;
-            messagedPlayerMessageText = gameManager.messageInputField.text;
-        }
+        if (string.IsNullOrWhiteSpace(message) || message.Length >= 25) return;
 
-        DisplayMessage(messagedPlayerNickname + ": " + messagedPlayerMessageText);
-    }
+        if (message[0] == '/')
+        {
+            if (!IsOwner) return;
 
-    private void DisplayMessage(string messageText)
-    {
-        if (string.IsNullOrEmpty(messagedPlayerMessageText.Trim()) || messagedPlayerMessageText.Length >= 25)
+            if (message.StartsWith("/profile "))
+                StartCoroutine(gameManager.CheckPlayerUsernameFromDatabase(message[9..]));
+            else if (message.StartsWith("/friend "))
+                StartCoroutine(gameManager.AddFriendToDatabase(message[8..]));
+
             return;
-
-        if (messagedPlayerMessageText[0] == '/')
-        {
-            if (messagedPlayerMessageText.StartsWith("/profile "))
-                StartCoroutine(gameManager.CheckPlayerUsernameFromDatabase(messagedPlayerMessageText[9..]));
-            else if (messagedPlayerMessageText.StartsWith("/friend "))
-                StartCoroutine(gameManager.AddFriendToDatabase(messagedPlayerMessageText[8..]));
-        }
-        else
-        {
-            if (gameManager.messageContentObject.transform.childCount >= 25)
-                Destroy(gameManager.messageContentObject.transform.GetChild(gameManager.messageContentObject.transform.childCount - 1).gameObject);
-
-            GameObject message = Instantiate(gameManager.messagePrefab, gameManager.messageContentObject);
-            message.GetComponent<Message>().SetMessageText(messageText);
-            message.transform.localScale = gameManager.messageContentObject.transform.localScale;
         }
 
-        gameManager.messageInputField.text = string.Empty;
+        if (gameManager.messageContentObject.transform.childCount >= 25)
+            Destroy(gameManager.messageContentObject.transform.GetChild(gameManager.messageContentObject.transform.childCount - 1).gameObject);
+
+        GameObject messageObject = Instantiate(gameManager.messagePrefab, gameManager.messageContentObject);
+        messageObject.GetComponent<Message>().SetMessageText(username + ": " + message);
+        messageObject.transform.localScale = gameManager.messageContentObject.transform.localScale;
     }
 
     private void UpdatePlayerList()
@@ -589,66 +586,5 @@ public class MPSVCharacterComponents : NetworkBehaviour
                 player.transform.position = new Vector2(0, -0.9f);
         }
     }
-
-#if !UNITY_WEBGL
-
-    private IEnumerator GetSelectedCharacterSkinFromDatabase(string userID)
-    {
-        var task = databaseReference.Child("Users").Child(userID).Child("selectedCharacterSkin").GetValueAsync();
-        yield return new WaitUntil(() => task.IsCompleted);
-
-        if (task.Exception == null)
-        {
-            DataSnapshot snapshot = task.Result;
-
-            if (snapshot != null && snapshot.Exists)
-            {
-                int selectedCharacterSkin = int.Parse(snapshot.Value.ToString());
-                selectedCharacterSkins[userID] = selectedCharacterSkin;
-                ObjectBase objectBase = gameManager.slimesDatabase.GetObject(selectedCharacterSkin);
-                Texture2D characterTexture = objectBase.objectTexture;
-                Sprite characterSprite = Sprite.Create(characterTexture, new Rect(0, 0, characterTexture.width, characterTexture.height), Vector2.one / 2, 300);
-                GetComponent<SpriteRenderer>().sprite = characterSprite;
-            }
-        }
-        else
-        {
-            var inner = task.Exception.InnerException ?? task.Exception;
-            Debug.LogError("Failed to get selected character skin: " + inner.Message);
-        }
-    }
-
-#else
-
-    private IEnumerator GetSelectedCharacterSkinFromDatabase(string userID)
-    {
-        string url = "https://below-hell-f2f0f-default-rtdb.firebaseio.com/Users/" + userID + "/selectedCharacterSkin.json?auth=" + userManager.IdToken;
-
-        using (UnityWebRequest getRequest = UnityWebRequest.Get(url))
-        {
-            yield return getRequest.SendWebRequest();
-
-            if (getRequest.result == UnityWebRequest.Result.Success)
-            {
-                string responseText = getRequest.downloadHandler.text;
-
-                if (responseText != "null")
-                {
-                    int selectedCharacterSkin = int.Parse(responseText);
-                    selectedCharacterSkins[userID] = selectedCharacterSkin;
-                    ObjectBase objectBase = gameManager.slimesDatabase.GetObject(selectedCharacterSkin);
-                    Texture2D characterTexture = objectBase.objectTexture;
-                    Sprite characterSprite = Sprite.Create(characterTexture, new Rect(0, 0, characterTexture.width, characterTexture.height), Vector2.one / 2, 300);
-                    GetComponent<SpriteRenderer>().sprite = characterSprite;
-                }
-            }
-            else
-            {
-                Debug.LogError("Failed to get selected character skin: " + getRequest.error);
-            }
-        }
-    }
-
-#endif
 
 }

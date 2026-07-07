@@ -2,6 +2,7 @@ using UnityEngine;
 using TMPro;
 using System.Collections;
 using Unity.Netcode;
+using Unity.Collections;
 using UnityEngine.UI;
 using System.Collections.Generic;
 using Unity.Services.Lobbies.Models;
@@ -59,13 +60,11 @@ public class MPPCharacterComponents : NetworkBehaviour
     [SerializeField] private LayerMask chestLayer;
     [SerializeField] private TMP_Text usernameText;
     [SerializeField] private Transform objectLaunchPoint;
-    private readonly List<string> playerNames = new();
-    private readonly Dictionary<string, int> selectedCharacterSkins = new();
+    private readonly NetworkVariable<FixedString64Bytes> netNickname = new(writePerm: NetworkVariableWritePermission.Owner);
+    private readonly NetworkVariable<int> netSkinIndex = new(-1, writePerm: NetworkVariableWritePermission.Owner);
     private readonly List<PlayerNameItem> playerNameItems = new();
     private bool isMapCompleted;
     private string winnerPlayerNickname;
-    private string messagedPlayerNickname;
-    private string messagedPlayerMessageText;
     private LineRenderer lineRenderer;
     private GameObject emoji;
     private int mapIndex;
@@ -93,29 +92,23 @@ public class MPPCharacterComponents : NetworkBehaviour
         lineRenderer.startWidth = arrowWidth;
         lineRenderer.endWidth = arrowWidth;
 
-        foreach (Player player in servicesManager.joinedLobby.Players)
+        // Each player's nickname and skin are networked and written by their owner,
+        // so every client shows the correct identity on every character. Previously
+        // names were matched to characters by arbitrary FindGameObjectsWithTag order
+        // and skins used the local user's skin for every character.
+        netNickname.OnValueChanged += (_, __) => ApplyNickname();
+        netSkinIndex.OnValueChanged += (_, __) => ApplySkin();
+
+        if (IsOwner)
         {
-            if (!playerNames.Contains(player.Data["PlayerName"].Value))
-            {
-                playerNames.Add(player.Data["PlayerName"].Value);
-            }
+            netNickname.Value = userManager.user.username;
+            netSkinIndex.Value = userManager.user.selectedCharacterSkin;
         }
 
-        usernameText.text = char.ToUpper(userManager.user.username[0]) + userManager.user.username.Substring(1);
+        ApplyNickname();
+        ApplySkin();
+
         GameObject[] players = GameObject.FindGameObjectsWithTag("Player");
-        int playerIndex = 0;
-
-        foreach (GameObject player in players)
-        {
-            TMP_Text nameText = player.GetComponentInChildren<Canvas>().transform.Find("PlayerName").GetComponent<TMP_Text>();
-
-            if (playerIndex < playerNames.Count)
-            {
-                nameText.text = playerNames[playerIndex];
-            }
-
-            playerIndex++;
-        }
 
 #if UNITY_WEBGL
 
@@ -166,15 +159,6 @@ public class MPPCharacterComponents : NetworkBehaviour
             {
                 Physics2D.IgnoreCollision(GetComponent<Collider2D>(), player.GetComponent<Collider2D>());
             }
-        }
-
-        if (gameObject.name.Contains("Slime"))
-        {
-            ObjectBase objectBase = gameManager.slimesDatabase.GetObject(userManager.user.selectedCharacterSkin);
-            Texture2D characterTexture = objectBase.objectTexture;
-            Sprite characterSprite = Sprite.Create(characterTexture, new Rect(0, 0, characterTexture.width, characterTexture.height), Vector2.one / 2, 300);
-            GetComponent<SpriteRenderer>().sprite = characterSprite;
-            SetCharacterSkin();
         }
 
         if (IsOwner)
@@ -456,12 +440,20 @@ public class MPPCharacterComponents : NetworkBehaviour
     private bool IsWatered() => Physics2D.OverlapCircle(groundCheck.position, 0.1f, waterLayer);
     private bool IsChested() => Physics2D.OverlapCircle(wallCheck.position, 0.1f, chestLayer);
 
-    private void SetCharacterSkin()
+    private void ApplyNickname()
     {
-        if (!selectedCharacterSkins.ContainsKey(userManager.user.userID))
-        {
-            StartCoroutine(GetSelectedCharacterSkinFromDatabase(userManager.user.userID));
-        }
+        string nickname = netNickname.Value.ToString();
+        if (string.IsNullOrEmpty(nickname)) return;
+        usernameText.text = char.ToUpper(nickname[0]) + nickname.Substring(1);
+    }
+
+    private void ApplySkin()
+    {
+        if (!gameObject.name.Contains("Slime")) return;
+        int skin = netSkinIndex.Value;
+        if (skin < 0) return;
+        Texture2D texture = gameManager.slimesDatabase.GetObject(skin).objectTexture;
+        GetComponent<SpriteRenderer>().sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), Vector2.one / 2, 300);
     }
 
     private void WallSlide()
@@ -488,10 +480,10 @@ public class MPPCharacterComponents : NetworkBehaviour
 
     private IEnumerator SlimeJumpAnimation()
     {
-        if (!selectedCharacterSkins.ContainsKey(userManager.user.userID))
+        if (netSkinIndex.Value < 0)
             yield break;
 
-        ObjectAnimationBase slimeJumpAnimation = gameManager.slimesJumpDatabase.GetObject(selectedCharacterSkins[userManager.user.userID]);
+        ObjectAnimationBase slimeJumpAnimation = gameManager.slimesJumpDatabase.GetObject(netSkinIndex.Value);
 
         for (int i = 0; i < slimeJumpAnimation.objectAnimationTextures.Length; i++)
         {
@@ -505,10 +497,10 @@ public class MPPCharacterComponents : NetworkBehaviour
 
     private IEnumerator SlimeFallAnimation()
     {
-        if (!selectedCharacterSkins.ContainsKey(userManager.user.userID))
+        if (netSkinIndex.Value < 0)
             yield break;
 
-        ObjectAnimationBase slimeFallAnimation = gameManager.slimesFallDatabase.GetObject(selectedCharacterSkins[userManager.user.userID]);
+        ObjectAnimationBase slimeFallAnimation = gameManager.slimesFallDatabase.GetObject(netSkinIndex.Value);
 
         for (int i = 0; i < slimeFallAnimation.objectAnimationTextures.Length; i++)
         {
@@ -636,67 +628,54 @@ public class MPPCharacterComponents : NetworkBehaviour
 
     private void SendMessage()
     {
-        SendMessageServerRpc(userManager.user.username, gameManager.messageInputField.text);
+        string message = gameManager.messageInputField.text;
+        if (string.IsNullOrWhiteSpace(message)) return;
 
-        if (!IsServer)
-        {
-            messagedPlayerNickname = userManager.user.username;
-            messagedPlayerMessageText = gameManager.messageInputField.text;
-            SendMessageClientRpc(messagedPlayerNickname + ": " + messagedPlayerMessageText);
-
-            if (IsOwner)
-                gameManager.messageInputField.text = string.Empty;
-        }
+        // Send to the server, which broadcasts to everyone. All data travels as RPC
+        // parameters so remote clients render it correctly (the old version relied on
+        // instance fields that were empty on non-sender clients, and had a client
+        // invoke a ClientRpc, which is invalid).
+        SendMessageServerRpc(userManager.user.username, message);
+        gameManager.messageInputField.text = string.Empty;
     }
 
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
     private void SendMessageServerRpc(string username, string message)
     {
-        if (IsOwner)
-        {
-            messagedPlayerNickname = username;
-            messagedPlayerMessageText = message;
-            SendMessageClientRpc(messagedPlayerNickname + ": " + messagedPlayerMessageText);
-            gameManager.messageInputField.text = string.Empty;
-        }
+        BroadcastMessageClientRpc(username, message);
     }
 
     [ClientRpc]
-    private void SendMessageClientRpc(string messageText)
+    private void BroadcastMessageClientRpc(string username, string message)
     {
-        if (!string.IsNullOrEmpty(messagedPlayerMessageText.Trim()) && messageText.Length <= 120)
+        if (string.IsNullOrWhiteSpace(message) || message.Length > 120) return;
+
+        if (message[0] == '/')
         {
-            if (messagedPlayerMessageText[0] == '/')
-            {
-                if (messagedPlayerMessageText.StartsWith("/profile "))
-                {
-                    string playerNickname = messagedPlayerMessageText[9..];
-                    StartCoroutine(gameManager.CheckPlayerUsernameFromDatabase(playerNickname));
-                }
-                else if (messagedPlayerMessageText.StartsWith("/friend "))
-                {
-                    string playerNickname = messagedPlayerMessageText[8..];
-                    StartCoroutine(gameManager.AddFriendToDatabase(playerNickname));
-                }
-            }
-            else
-            {
-                if (gameManager.messageContentObject.transform.childCount >= 25)
-                    Destroy(gameManager.messageContentObject.transform.GetChild(gameManager.messageContentObject.transform.childCount - 1).gameObject);
+            // A command only affects the player who typed it.
+            if (!IsOwner) return;
 
-                GameObject message = Instantiate(gameManager.messagePrefab, gameManager.messageContentObject);
-                message.GetComponent<Message>().SetMessageText(messageText);
-                message.transform.localScale = gameManager.messageContentObject.transform.localScale;
+            if (message.StartsWith("/profile "))
+                StartCoroutine(gameManager.CheckPlayerUsernameFromDatabase(message[9..]));
+            else if (message.StartsWith("/friend "))
+                StartCoroutine(gameManager.AddFriendToDatabase(message[8..]));
 
-                for (int i = 1; i < 8; i++)
-                {
-                    if (messageText.Length > i * 15)
-                        message.GetComponent<RectTransform>().sizeDelta = new Vector2(message.GetComponent<RectTransform>().sizeDelta.x, message.GetComponent<RectTransform>().sizeDelta.y + 25);
-                }
-            }
+            return;
+        }
 
-            if (playerCount == 1)
-                gameManager.messageInputField.text = string.Empty;
+        if (gameManager.messageContentObject.transform.childCount >= 25)
+            Destroy(gameManager.messageContentObject.transform.GetChild(gameManager.messageContentObject.transform.childCount - 1).gameObject);
+
+        string fullText = username + ": " + message;
+        GameObject messageObject = Instantiate(gameManager.messagePrefab, gameManager.messageContentObject);
+        messageObject.GetComponent<Message>().SetMessageText(fullText);
+        messageObject.transform.localScale = gameManager.messageContentObject.transform.localScale;
+
+        RectTransform rt = messageObject.GetComponent<RectTransform>();
+        for (int i = 1; i < 8; i++)
+        {
+            if (fullText.Length > i * 15)
+                rt.sizeDelta = new Vector2(rt.sizeDelta.x, rt.sizeDelta.y + 25);
         }
     }
 
@@ -732,7 +711,15 @@ public class MPPCharacterComponents : NetworkBehaviour
     {
         try
         {
-            mapIndex = Random.Range(0, gameManager.maps.Length);
+            // Pick a different map than the one just finished so the same map is
+            // not repeated back-to-back.
+            int previousMapIndex = mapIndex;
+            do
+            {
+                mapIndex = Random.Range(0, gameManager.maps.Length);
+            }
+            while (gameManager.maps.Length > 1 && mapIndex == previousMapIndex);
+
             mapBackground = Random.Range(0, gameManager.backgrounds.Length);
             mapMountain = Random.Range(mapBackground * 2, mapBackground * 2 + 2);
 
@@ -757,6 +744,11 @@ public class MPPCharacterComponents : NetworkBehaviour
 
     private void GetLobbyMap()
     {
+        // A new map is loading, so this player can complete it again. Without this
+        // reset isMapCompleted stayed true forever and no further map could be
+        // finished after the first one.
+        isMapCompleted = false;
+
         mapIndex = int.Parse(servicesManager.joinedLobby.Data["MapIndex"].Value);
         mapBackground = int.Parse(servicesManager.joinedLobby.Data["BackgroundIndex"].Value);
         mapMountain = int.Parse(servicesManager.joinedLobby.Data["MountainIndex"].Value);
@@ -794,22 +786,32 @@ public class MPPCharacterComponents : NetworkBehaviour
 
     private void LaunchRocket(Vector3 mousePosition)
     {
-        Vector3 direction = mousePosition - objectLaunchPoint.position;
-        float launchAngle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
-        Quaternion rotation = Quaternion.Euler(0f, 0f, launchAngle);
-        GameObject newRocket = Instantiate(gameManager.rocketPrefab, objectLaunchPoint.position, rotation);
-        Rigidbody2D rb = newRocket.GetComponent<Rigidbody2D>();
-        float launchX = launchSpeed * Mathf.Cos(launchAngle * Mathf.Deg2Rad);
-        rb.linearVelocity = new Vector2(launchX, launchSpeed);
+        LaunchProjectileServerRpc(false, objectLaunchPoint.position, mousePosition);
     }
 
     private void LaunchNuke(Vector3 mousePosition)
     {
-        Vector3 direction = mousePosition - objectLaunchPoint.position;
+        LaunchProjectileServerRpc(true, objectLaunchPoint.position, mousePosition);
+    }
+
+    // The server owns projectiles so they replicate to all clients and their
+    // server-gated collision/explosion logic runs. Previously these were spawned
+    // with a plain Instantiate on the launching client, so they neither replicated
+    // nor (on a client) ran their OnCollisionEnter2D destruction. The launch angle
+    // and velocity are recomputed on the server from the passed world positions so
+    // the trajectory matches what the launching player aimed at.
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    private void LaunchProjectileServerRpc(bool isNuke, Vector3 launchPosition, Vector3 targetPosition)
+    {
+        GameObject prefab = isNuke ? gameManager.nukePrefab : gameManager.rocketPrefab;
+        Vector3 direction = targetPosition - launchPosition;
         float launchAngle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
         Quaternion rotation = Quaternion.Euler(0f, 0f, launchAngle);
-        GameObject newNuke = Instantiate(gameManager.nukePrefab, objectLaunchPoint.position, rotation);
-        Rigidbody2D rb = newNuke.GetComponent<Rigidbody2D>();
+
+        GameObject projectile = Instantiate(prefab, launchPosition, rotation);
+        projectile.GetComponent<NetworkObject>().Spawn();
+
+        Rigidbody2D rb = projectile.GetComponent<Rigidbody2D>();
         float launchX = launchSpeed * Mathf.Cos(launchAngle * Mathf.Deg2Rad);
         rb.linearVelocity = new Vector2(launchX, launchSpeed);
     }
@@ -828,67 +830,6 @@ public class MPPCharacterComponents : NetworkBehaviour
             lineRenderer.SetPosition(1, newPosition);
         }
     }
-
-#if !UNITY_WEBGL
-
-    private IEnumerator GetSelectedCharacterSkinFromDatabase(string userID)
-    {
-        var task = databaseReference.Child("Users").Child(userID).Child("selectedCharacterSkin").GetValueAsync();
-        yield return new WaitUntil(() => task.IsCompleted);
-
-        if (task.Exception == null)
-        {
-            DataSnapshot snapshot = task.Result;
-
-            if (snapshot != null && snapshot.Exists)
-            {
-                int selectedCharacterSkin = int.Parse(snapshot.Value.ToString());
-                selectedCharacterSkins[userID] = selectedCharacterSkin;
-                ObjectBase objectBase = gameManager.slimesDatabase.GetObject(selectedCharacterSkin);
-                Texture2D characterTexture = objectBase.objectTexture;
-                Sprite characterSprite = Sprite.Create(characterTexture, new Rect(0, 0, characterTexture.width, characterTexture.height), Vector2.one / 2, 300);
-                GetComponent<SpriteRenderer>().sprite = characterSprite;
-            }
-        }
-        else
-        {
-            var inner = task.Exception.InnerException ?? task.Exception;
-            Debug.LogError("Failed to get selected character skin: " + inner.Message);
-        }
-    }
-
-#else
-
-    private IEnumerator GetSelectedCharacterSkinFromDatabase(string userID)
-    {
-        string url = "https://below-hell-f2f0f-default-rtdb.firebaseio.com/Users/" + userID + "/selectedCharacterSkin.json?auth=" + userManager.IdToken;
-
-        using (UnityWebRequest getRequest = UnityWebRequest.Get(url))
-        {
-            yield return getRequest.SendWebRequest();
-
-            if (getRequest.result == UnityWebRequest.Result.Success)
-            {
-                string responseText = getRequest.downloadHandler.text;
-
-                if (responseText != "null")
-                {
-                    int selectedCharacterSkin = int.Parse(responseText);
-                    selectedCharacterSkins[userID] = selectedCharacterSkin;
-                    ObjectBase objectBase = gameManager.slimesDatabase.GetObject(selectedCharacterSkin);
-                    Texture2D characterTexture = objectBase.objectTexture;
-                    Sprite characterSprite = Sprite.Create(characterTexture, new Rect(0, 0, characterTexture.width, characterTexture.height), Vector2.one / 2, 300);
-                    GetComponent<SpriteRenderer>().sprite = characterSprite;
-                }
-            }
-            else
-            {
-                Debug.LogError("Failed to get selected character skin: " + getRequest.error);
-            }
-        }
-    }
-
-#endif
 
 #if UNITY_ANDROID
 

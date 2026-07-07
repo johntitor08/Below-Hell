@@ -100,8 +100,9 @@ public class MPPGameManager : MonoBehaviour
         canvasChat.SetActive(true);
         panelPlayerCompleted.SetActive(false);
         canvasControl.SetActive(false);
-        if (servicesManager.isHost) NetworkManager.Singleton.StartHost();
-        else NetworkManager.Singleton.StartClient();
+        // Apply the relay data built in the lobby and start networking here, so the
+        // player spawns in this scene where GameManager and the camera exist.
+        servicesManager.StartNetwork();
     }
 
 #if !UNITY_WEBGL

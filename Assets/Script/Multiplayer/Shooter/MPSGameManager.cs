@@ -1,11 +1,11 @@
 using UnityEngine;
 using Unity.Netcode;
+using Unity.Collections;
 using UnityEngine.SceneManagement;
-using System.Collections;
 
 public class MPSGameManager : MonoBehaviour
 {
-    private static WaitForSeconds _waitForSeconds1 = new WaitForSeconds(1);
+    private const string RespawnMessageName = "MPS_RequestRespawn";
     private ServicesManager servicesManager;
     public GameObject panelPlayerList;
     public GameObject panelPlayerDied;
@@ -19,14 +19,25 @@ public class MPSGameManager : MonoBehaviour
         panelPlayerList.SetActive(false);
         panelPlayerDied.SetActive(false);
         panelOptions.SetActive(false);
+        // Apply the relay data built in the lobby and start networking here, so the
+        // player spawns in this scene where GameManager and the camera exist.
+        servicesManager.StartNetwork();
 
-        if (servicesManager.isHost)
+        // Only the server spawns player objects, so it listens for respawn requests
+        // from clients whose player object was despawned when they died.
+        if (NetworkManager.Singleton.IsServer)
         {
-            NetworkManager.Singleton.StartHost();
+            NetworkManager.Singleton.CustomMessagingManager.RegisterNamedMessageHandler(
+                RespawnMessageName, OnRespawnRequested);
         }
-        else
+    }
+
+    private void OnDestroy()
+    {
+        if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer &&
+            NetworkManager.Singleton.CustomMessagingManager != null)
         {
-            NetworkManager.Singleton.StartClient();
+            NetworkManager.Singleton.CustomMessagingManager.UnregisterNamedMessageHandler(RespawnMessageName);
         }
     }
 
@@ -38,22 +49,36 @@ public class MPSGameManager : MonoBehaviour
     public void Respawn()
     {
         panelPlayerDied.SetActive(false);
-        StartCoroutine(Restart());
-    }
 
-    private IEnumerator Restart()
-    {
-        NetworkManager.Singleton.Shutdown();
-        yield return _waitForSeconds1;
-
-        if (servicesManager.isHost)
+        // Spawn a fresh player object instead of restarting the whole network
+        // connection (the old flow called Shutdown + StartHost in the game scene,
+        // which had no relay data and threw). The server spawns directly; clients
+        // ask the server via a named message because their own player object was
+        // already despawned when they died.
+        if (NetworkManager.Singleton.IsServer)
         {
-            NetworkManager.Singleton.StartHost();
+            SpawnPlayer(NetworkManager.Singleton.LocalClientId);
         }
         else
         {
-            NetworkManager.Singleton.StartClient();
+            using FastBufferWriter writer = new FastBufferWriter(sizeof(byte), Allocator.Temp);
+            NetworkManager.Singleton.CustomMessagingManager.SendNamedMessage(
+                RespawnMessageName, NetworkManager.ServerClientId, writer);
         }
+    }
+
+    private void OnRespawnRequested(ulong senderClientId, FastBufferReader reader)
+    {
+        SpawnPlayer(senderClientId);
+    }
+
+    // Server only. A freshly spawned player runs OnNetworkSpawn, which resets its
+    // health and repositions it, so no extra reset is needed here.
+    private void SpawnPlayer(ulong clientId)
+    {
+        GameObject playerPrefab = NetworkManager.Singleton.NetworkConfig.PlayerPrefab;
+        GameObject player = Instantiate(playerPrefab);
+        player.GetComponent<NetworkObject>().SpawnAsPlayerObject(clientId);
     }
 
     public void LeaveRoom()

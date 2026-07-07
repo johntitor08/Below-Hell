@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using TMPro;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
+using Unity.Networking.Transport.Relay;
 using Unity.Services.Authentication;
 using Unity.Services.Core;
 using Unity.Services.Lobbies;
@@ -28,6 +29,11 @@ public class ServicesManager : MonoBehaviour
     private float lobbyUpdateTimer;
     private float listLobbiesTimer;
     private string gameMode;
+    // Relay data is built in the lobby but applied to the transport in the game
+    // scene, right before StartHost/StartClient -- so networking (and therefore
+    // player spawning) happens in the game scene where the player scripts expect
+    // GameManager etc. to exist.
+    private RelayServerData relayServerData;
     [SerializeField] Canvas lobbyPanel;
     [SerializeField] Canvas transitionPanel;
 
@@ -244,14 +250,10 @@ public class ServicesManager : MonoBehaviour
             });
 
             // wss on all platforms: WebGL clients can only connect over WebSockets,
-            // so a desktop host must accept wss too for cross-play. Desktop UTP
-            // supports the WebSocket interface, so this works in-editor as well.
-            UnityTransport transport = NetworkManager.Singleton.GetComponent<UnityTransport>();
-            transport.UseWebSockets = true;
-            transport.SetHostRelayData(
-                allocation.RelayServer.IpV4, (ushort)allocation.RelayServer.Port,
-                allocation.AllocationIdBytes, allocation.Key,
-                allocation.ConnectionData, isSecure: true);
+            // so a desktop host must accept wss too for cross-play. Build the relay
+            // data from the allocation's wss endpoint (isSecure alone only enables
+            // DTLS on UDP, which is NOT WebSocket) and apply it in the game scene.
+            relayServerData = AllocationUtils.ToRelayServerData(allocation, "wss");
             hostLobby = lobby;
             joinedLobby = lobby;
             StartHost();
@@ -326,12 +328,8 @@ public class ServicesManager : MonoBehaviour
             JoinAllocation joinAllocation = await RelayService.Instance.JoinAllocationAsync(relayJoinCode);
 
             // wss on all platforms so WebGL and desktop clients can share a host.
-            UnityTransport transport = NetworkManager.Singleton.GetComponent<UnityTransport>();
-            transport.UseWebSockets = true;
-            transport.SetClientRelayData(
-                joinAllocation.RelayServer.IpV4, (ushort)joinAllocation.RelayServer.Port,
-                joinAllocation.AllocationIdBytes, joinAllocation.Key,
-                joinAllocation.ConnectionData, joinAllocation.HostConnectionData, isSecure: true);
+            // Applied to the transport in the game scene, just before StartClient.
+            relayServerData = AllocationUtils.ToRelayServerData(joinAllocation, "wss");
             joinedLobby = lobby;
             StartClient();
 
@@ -371,12 +369,8 @@ public class ServicesManager : MonoBehaviour
             JoinAllocation joinAllocation = await RelayService.Instance.JoinAllocationAsync(relayJoinCode);
 
             // wss on all platforms so WebGL and desktop clients can share a host.
-            UnityTransport transport = NetworkManager.Singleton.GetComponent<UnityTransport>();
-            transport.UseWebSockets = true;
-            transport.SetClientRelayData(
-                joinAllocation.RelayServer.IpV4, (ushort)joinAllocation.RelayServer.Port,
-                joinAllocation.AllocationIdBytes, joinAllocation.Key,
-                joinAllocation.ConnectionData, joinAllocation.HostConnectionData, isSecure: true);
+            // Applied to the transport in the game scene, just before StartClient.
+            relayServerData = AllocationUtils.ToRelayServerData(joinAllocation, "wss");
             joinedLobby = lobby;
             StartClient();
 
@@ -409,12 +403,8 @@ public class ServicesManager : MonoBehaviour
             JoinAllocation joinAllocation = await RelayService.Instance.JoinAllocationAsync(relayJoinCode);
 
             // wss on all platforms so WebGL and desktop clients can share a host.
-            UnityTransport transport = NetworkManager.Singleton.GetComponent<UnityTransport>();
-            transport.UseWebSockets = true;
-            transport.SetClientRelayData(
-                joinAllocation.RelayServer.IpV4, (ushort)joinAllocation.RelayServer.Port,
-                joinAllocation.AllocationIdBytes, joinAllocation.Key,
-                joinAllocation.ConnectionData, joinAllocation.HostConnectionData, isSecure: true);
+            // Applied to the transport in the game scene, just before StartClient.
+            relayServerData = AllocationUtils.ToRelayServerData(joinAllocation, "wss");
             joinedLobby = lobby;
             StartClient();
 
@@ -585,45 +575,38 @@ public class ServicesManager : MonoBehaviour
     private void StartHost()
     {
         isHost = true;
-
-        if (SceneManager.GetActiveScene().name == "MPSLobby")
-        {
-            SceneManager.LoadScene("MPSGame");
-
-        }
-        else if (SceneManager.GetActiveScene().name == "MPPLobby")
-        {
-            SceneManager.LoadScene("MPPGame");
-
-        }
-        else if (SceneManager.GetActiveScene().name == "MPSVLobby")
-        {
-            SceneManager.LoadScene("MPSVGame");
-
-        }
-
+        SceneManager.LoadScene(GetGameSceneName());
     }
 
     private void StartClient()
     {
         isHost = false;
+        SceneManager.LoadScene(GetGameSceneName());
+    }
 
-        if (SceneManager.GetActiveScene().name == "MPSLobby")
-        {
-            SceneManager.LoadScene("MPSGame");
+    // Called by the game-scene managers once the game scene is loaded. Applies the
+    // relay data built in the lobby (which does not survive as transport state
+    // across the scene load) and then starts networking, so players spawn in the
+    // game scene where their scripts expect GameManager and the camera to exist.
+    public void StartNetwork()
+    {
+        UnityTransport transport = NetworkManager.Singleton.GetComponent<UnityTransport>();
+        transport.UseWebSockets = true;
+        transport.SetRelayServerData(relayServerData);
 
-        }
-        else if (SceneManager.GetActiveScene().name == "MPPLobby")
-        {
-            SceneManager.LoadScene("MPPGame");
+        if (isHost) NetworkManager.Singleton.StartHost();
+        else NetworkManager.Singleton.StartClient();
+    }
 
-        }
-        else if (SceneManager.GetActiveScene().name == "MPSVLobby")
-        {
-            SceneManager.LoadScene("MPSVGame");
+    private string GetGameSceneName()
+    {
+        string activeScene = SceneManager.GetActiveScene().name;
 
-        }
+        if (activeScene == "MPSLobby") return "MPSGame";
+        if (activeScene == "MPPLobby") return "MPPGame";
+        if (activeScene == "MPSVLobby") return "MPSVGame";
 
+        return null;
     }
 
     public void Back()

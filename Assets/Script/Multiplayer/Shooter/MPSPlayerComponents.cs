@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using TMPro;
 using Unity.Netcode;
+using Unity.Collections;
 using Unity.Services.Lobbies.Models;
 using UnityEngine;
 
@@ -14,7 +15,7 @@ public class MPSPlayerComponents : NetworkBehaviour
     private SpriteRenderer spriteRendererIcon;
     private MPSGameManager gameManager;
     [SerializeField] private TMP_Text usernameText;
-    private readonly Dictionary<string, string> playerNames = new();
+    private readonly NetworkVariable<FixedString64Bytes> netNickname = new(writePerm: NetworkVariableWritePermission.Owner);
     private readonly List<PlayerNameItem> playerNameItems = new();
     public int maxHealth = 30;
     private int currentHealth;
@@ -38,29 +39,15 @@ public class MPSPlayerComponents : NetworkBehaviour
         currentHealth = maxHealth;
         elapsedTime = transitionTime * 2;
 
-        foreach (Player p in servicesManager.joinedLobby.Players)
-        {
-            playerNames[p.Id] = p.Data["PlayerName"].Value;
-        }
+        // Each player's nickname is networked and written by its owner, so every
+        // client shows the correct name per character. Previously names were matched
+        // to characters via OwnerClientId as a lobby index, which is unreliable.
+        netNickname.OnValueChanged += (_, __) => ApplyNickname();
 
-        GameObject[] players = GameObject.FindGameObjectsWithTag("Player");
+        if (IsOwner)
+            netNickname.Value = userManager.user.username;
 
-        foreach (GameObject playerObj in players)
-        {
-            if (!playerObj.TryGetComponent<NetworkObject>(out var netObj)) continue;
-            ulong clientId = netObj.OwnerClientId;
-            int lobbyIndex = (int)clientId;
-
-            if (lobbyIndex < servicesManager.joinedLobby.Players.Count)
-            {
-                string lobbyPlayerId = servicesManager.joinedLobby.Players[lobbyIndex].Id;
-
-                if (playerNames.TryGetValue(lobbyPlayerId, out string playerName))
-                {
-                    playerObj.GetComponentInChildren<Canvas>().transform.Find("PlayerName").GetComponent<TMP_Text>().text = playerName;
-                }
-            }
-        }
+        ApplyNickname();
 
         if (IsOwner)
         {
@@ -71,6 +58,19 @@ public class MPSPlayerComponents : NetworkBehaviour
         {
             usernameText.color = Color.white;
         }
+    }
+
+    private void ApplyNickname()
+    {
+        string nickname = netNickname.Value.ToString();
+        if (string.IsNullOrEmpty(nickname)) return;
+
+        if (usernameText != null) usernameText.text = nickname;
+
+        Canvas nameCanvas = GetComponentInChildren<Canvas>();
+        Transform nameTransform = nameCanvas != null ? nameCanvas.transform.Find("PlayerName") : null;
+        if (nameTransform != null && nameTransform.TryGetComponent(out TMP_Text nameText))
+            nameText.text = nickname;
     }
 
     private void Update()

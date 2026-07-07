@@ -61,6 +61,8 @@ public class MPSVGameManager : MonoBehaviour
     public GameObject[] emojis;
     public GameObject cannonballPrefab;
     public GameObject messagePrefab;
+    [Tooltip("Buildable items the Shaman can place. Number keys select, scroll rotates, left-click places.")]
+    public ShamanMaterial[] shamanMaterials;
 
     private void Start()
     {
@@ -77,12 +79,14 @@ public class MPSVGameManager : MonoBehaviour
         canvasChat.SetActive(true);
         panelPlayerCompleted.SetActive(false);
 
+        // Apply the relay data built in the lobby and start networking here, so the
+        // player spawns in this scene where GameManager and the camera exist.
+        servicesManager.StartNetwork();
+
         if (servicesManager.isHost)
         {
-            NetworkManager.Singleton.StartHost();
             GameObject.FindWithTag("MainCVC").AddComponent<ShamanController>();
         }
-        else NetworkManager.Singleton.StartClient();
     }
 
 #if !UNITY_WEBGL

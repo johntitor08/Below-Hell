@@ -70,11 +70,14 @@ public class Projectile : NetworkBehaviour
 
     private void Explode(Vector3 explosionCenter)
     {
-        Collider2D[] colliders = Physics2D.OverlapCircleAll(explosionCenter, explosionRadius, destroyableLayer);
+        Collider2D[] colliders = Physics2D.OverlapCircleAll(explosionCenter, explosionRadius);
 
         foreach (Collider2D collider in colliders)
         {
-            if (collider.gameObject != gameObject)
+            if (collider.gameObject == gameObject) continue;
+
+            bool onDestroyableLayer = (destroyableLayer.value & (1 << collider.gameObject.layer)) != 0;
+            if (onDestroyableLayer || collider.gameObject.CompareTag("Barrier"))
             {
                 Destroy(collider.gameObject);
             }
