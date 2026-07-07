@@ -541,12 +541,39 @@ public class ServicesManager : MonoBehaviour
 
     private void ClientDisconnected(ulong id)
     {
-        // Only handle our own disconnection, not other players leaving
+        // Server side: a remote player left. NGO is supposed to despawn their objects,
+        // but over Relay that doesn't always happen, leaving a frozen "ghost" on every
+        // screen. Explicitly despawn everything they still own.
+        if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer &&
+            id != NetworkManager.Singleton.LocalClientId)
+        {
+            DespawnClientObjects(id);
+            return;
+        }
+
+        // Our own disconnection: leave the lobby.
         if (joinedLobby == null) return;
         if (NetworkManager.Singleton != null && id != NetworkManager.Singleton.LocalClientId) return;
 
         LeaveLobby();
+    }
 
+    private void DespawnClientObjects(ulong clientId)
+    {
+        if (NetworkManager.Singleton.SpawnManager == null) return;
+
+        List<NetworkObject> owned = new List<NetworkObject>();
+        foreach (var pair in NetworkManager.Singleton.SpawnManager.SpawnedObjects)
+        {
+            if (pair.Value != null && pair.Value.OwnerClientId == clientId)
+                owned.Add(pair.Value);
+        }
+
+        foreach (NetworkObject networkObject in owned)
+        {
+            if (networkObject != null && networkObject.IsSpawned)
+                networkObject.Despawn();
+        }
     }
 
     private void SetupEvents()

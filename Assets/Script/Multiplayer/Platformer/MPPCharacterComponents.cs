@@ -630,30 +630,30 @@ public class MPPCharacterComponents : NetworkBehaviour
     {
         string message = gameManager.messageInputField.text;
         if (string.IsNullOrWhiteSpace(message)) return;
-
-        // Send to the server, which broadcasts to everyone. All data travels as RPC
-        // parameters so remote clients render it correctly (the old version relied on
-        // instance fields that were empty on non-sender clients, and had a client
-        // invoke a ClientRpc, which is invalid).
-        SendMessageServerRpc(userManager.user.username, message);
         gameManager.messageInputField.text = string.Empty;
+
+        // Show our own message immediately (local echo) instead of waiting for the
+        // server round-trip, then broadcast to everyone else.
+        HandleChat(userManager.user.username, message, true);
+        SendMessageServerRpc(userManager.user.username, message);
     }
 
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-    private void SendMessageServerRpc(string username, string message)
-    {
-        BroadcastMessageClientRpc(username, message);
-    }
+    private void SendMessageServerRpc(string username, string message) => BroadcastMessageClientRpc(username, message);
 
-    [ClientRpc]
-    private void BroadcastMessageClientRpc(string username, string message)
+    // Everyone except the sender (the owner already echoed it locally), so there is
+    // no duplicate and the sender doesn't wait for the network round-trip.
+    [Rpc(SendTo.NotOwner)]
+    private void BroadcastMessageClientRpc(string username, string message) => HandleChat(username, message, false);
+
+    private void HandleChat(string username, string message, bool isLocalSender)
     {
         if (string.IsNullOrWhiteSpace(message) || message.Length > 120) return;
 
         if (message[0] == '/')
         {
             // A command only affects the player who typed it.
-            if (!IsOwner) return;
+            if (!isLocalSender) return;
 
             if (message.StartsWith("/profile "))
                 StartCoroutine(gameManager.CheckPlayerUsernameFromDatabase(message[9..]));

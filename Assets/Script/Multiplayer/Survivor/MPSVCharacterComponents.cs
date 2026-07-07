@@ -464,31 +464,40 @@ public class MPSVCharacterComponents : NetworkBehaviour
     {
         string message = gameManager.messageInputField.text;
         if (string.IsNullOrWhiteSpace(message)) return;
-
-        // Data travels as RPC parameters so remote clients render it correctly (the
-        // old version relied on instance fields that were empty on non-sender clients).
-        SendMessageServerRpc(userManager.user.username, message);
         gameManager.messageInputField.text = string.Empty;
+
+        // Show our own message immediately (local echo) instead of waiting for the
+        // server round-trip, then broadcast to everyone else.
+        HandleChat(userManager.user.username, message, true);
+        SendMessageServerRpc(userManager.user.username, message);
     }
 
     // Lets the Shaman (the host/server, which has no player object) broadcast a chat
     // line through any spawned player object so every client sees it.
     public void ServerBroadcastChat(string username, string message)
     {
-        if (IsServer) BroadcastMessageClientRpc(username, message);
+        if (IsServer) BroadcastToAllClientRpc(username, message);
     }
 
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-    private void SendMessageServerRpc(string username, string message) => BroadcastMessageClientRpc(username, message);
+    private void SendMessageServerRpc(string username, string message) => BroadcastToOthersClientRpc(username, message);
 
+    // Everyone except the sender (the owner already echoed it locally).
+    [Rpc(SendTo.NotOwner)]
+    private void BroadcastToOthersClientRpc(string username, string message) => HandleChat(username, message, false);
+
+    // Every client incl. the host. Used by the Shaman, whose broadcast goes through a
+    // player object it doesn't own (so SendTo.NotOwner would wrongly exclude that player).
     [ClientRpc]
-    private void BroadcastMessageClientRpc(string username, string message)
+    private void BroadcastToAllClientRpc(string username, string message) => HandleChat(username, message, false);
+
+    private void HandleChat(string username, string message, bool isLocalSender)
     {
         if (string.IsNullOrWhiteSpace(message) || message.Length >= 25) return;
 
         if (message[0] == '/')
         {
-            if (!IsOwner) return;
+            if (!isLocalSender) return;
 
             if (message.StartsWith("/profile "))
                 StartCoroutine(gameManager.CheckPlayerUsernameFromDatabase(message[9..]));
