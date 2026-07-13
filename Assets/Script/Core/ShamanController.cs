@@ -42,7 +42,7 @@ public class ShamanController : MonoBehaviour
 
     private void Start()
     {
-        userManager = GameObject.Find("UserData").GetComponent<UserManager>();
+        userManager = UserManager.Instance;
         servicesManager = GameObject.Find("NetworkManager").GetComponent<ServicesManager>();
         gameManager = GameObject.Find("GameManager").GetComponent<MPSVGameManager>();
         setFirst = GameObject.Find("GameManager").GetComponent<SetFirst>();

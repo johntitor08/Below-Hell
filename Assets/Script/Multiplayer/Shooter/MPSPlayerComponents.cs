@@ -31,7 +31,7 @@ public class MPSPlayerComponents : NetworkBehaviour
     public override void OnNetworkSpawn()
     {
         base.OnNetworkSpawn();
-        userManager = GameObject.Find("UserData").GetComponent<UserManager>();
+        userManager = UserManager.Instance;
         servicesManager = GameObject.Find("NetworkManager").GetComponent<ServicesManager>();
         spriteRendererIcon = transform.Find("MinimapIcon").GetComponent<SpriteRenderer>();
         gameManager = GameObject.Find("GameManager").GetComponent<MPSGameManager>();

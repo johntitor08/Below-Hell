@@ -1,0 +1,37 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "Usernames": {
+      // Login akışı kimlik doğrulamadan önce kullanıcı adından uid çözer,
+      // bu yüzden okuma herkese açık kalmalı.
+      ".read": true,
+      "$username": {
+        // Yalnızca giriş yapmış kullanıcı, boş bir kullanıcı adını
+        // kendi uid'siyle rezerve edebilir. Var olan kayıt değiştirilemez.
+        ".write": "auth != null && !data.exists() && newData.val() === auth.uid",
+        ".validate": "newData.isString()"
+      }
+    },
+
+    "Users": {
+      // Arkadaş listesi, liderlik tablosu ve profil görüntüleme
+      // diğer kullanıcıların verisini okur.
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid",
+        "coin": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+        "highscore": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+        "kill": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+        "first": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+        "level": { ".validate": "newData.isNumber() && newData.val() >= 1" },
+        "isOnline": { ".validate": "newData.isBoolean()" },
+        "lastSeen": { ".validate": "newData.isNumber()" },
+        "username": { ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 12" },
+        // Kullanıcı kendini admin yapamaz: mevcut değer korunabilir ya da false yazılabilir.
+        "isAdmin": { ".validate": "newData.val() === false || newData.val() === data.val()" }
+      }
+    }
+  }
+}

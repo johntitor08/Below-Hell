@@ -50,7 +50,7 @@ public class ServicesManager : MonoBehaviour
 
     private async void Start()
     {
-        userManager = GameObject.Find("UserData").GetComponent<UserManager>();
+        userManager = UserManager.Instance;
         await InitializeUnityAuthentication();
         SetupEvents();
         NetworkManager.Singleton.OnClientConnectedCallback += ClientConnected;

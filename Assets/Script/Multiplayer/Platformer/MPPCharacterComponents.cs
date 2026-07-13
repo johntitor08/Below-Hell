@@ -82,7 +82,7 @@ public class MPPCharacterComponents : NetworkBehaviour
     public override void OnNetworkSpawn()
     {
         base.OnNetworkSpawn();
-        userManager = GameObject.Find("UserData").GetComponent<UserManager>();
+        userManager = UserManager.Instance;
         servicesManager = GameObject.Find("NetworkManager").GetComponent<ServicesManager>();
         gameManager = GameObject.Find("GameManager").GetComponent<MPPGameManager>();
         setFirst = GameObject.Find("GameManager").GetComponent<SetFirst>();

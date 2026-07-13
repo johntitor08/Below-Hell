@@ -90,7 +90,7 @@ public class MPPGameManager : MonoBehaviour
 
 #endif
         servicesManager = GameObject.Find("NetworkManager").GetComponent<ServicesManager>();
-        userManager = GameObject.Find("UserData").GetComponent<UserManager>();
+        userManager = UserManager.Instance;
         inventoryPanel.SetActive(false);
         profilePanel.SetActive(false);
         shopPanel.SetActive(false);

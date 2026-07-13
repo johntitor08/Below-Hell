@@ -51,7 +51,7 @@ public class AuthManager : MonoBehaviour
 
     private void Start()
     {
-        userManager = GameObject.Find("UserData").GetComponent<UserManager>();
+        userManager = UserManager.Instance;
         SetUIInteractable(false);
 
 #if !UNITY_WEBGL

@@ -59,7 +59,7 @@ public class SPFPlayerController : MonoBehaviour
         databaseReference = FirebaseDatabase.DefaultInstance.RootReference;
 
 #endif
-        userManager = GameObject.Find("UserData").GetComponent<UserManager>();
+        userManager = UserManager.Instance;
         gameManager = GameObject.Find("Manager").GetComponent<SPFGameManager>();
         setKillScore = GameObject.Find("Manager").GetComponent<SetKillScore>();
         rb = GetComponent<Rigidbody2D>();

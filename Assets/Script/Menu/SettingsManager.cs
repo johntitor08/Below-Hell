@@ -36,8 +36,7 @@ public class SettingsManager : MonoBehaviour
 
     private void Start()
     {
-        var ud = GameObject.Find("UserData");
-        if (ud != null) userManager = ud.GetComponent<UserManager>();
+        userManager = UserManager.Instance;
 
         GameSettings.Apply();
         Build();

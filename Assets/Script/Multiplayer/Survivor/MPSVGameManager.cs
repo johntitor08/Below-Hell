@@ -72,7 +72,7 @@ public class MPSVGameManager : MonoBehaviour
 
 #endif
         servicesManager = GameObject.Find("NetworkManager").GetComponent<ServicesManager>();
-        userManager = GameObject.Find("UserData").GetComponent<UserManager>();
+        userManager = UserManager.Instance;
         profilePanel.SetActive(false);
         friendListPanel.SetActive(false);
         panelOptions.SetActive(false);

@@ -40,7 +40,7 @@ public class ObjectManager : MonoBehaviour
 
     private IEnumerator Start()
     {
-        userManager = GameObject.Find("UserData").GetComponent<UserManager>();
+        userManager = UserManager.Instance;
 
         yield return new WaitUntil(() => userManager != null && userManager.IsAuthenticated);
 

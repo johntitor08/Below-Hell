@@ -41,7 +41,7 @@ public class SPSPlayerComponents : MonoBehaviour
 
 #endif
 
-        userManager = GameObject.Find("UserData").GetComponent<UserManager>();
+        userManager = UserManager.Instance;
         usernameText.text = userManager.user.username;
         gameManager = GameObject.Find("Manager").GetComponent<SPSGameManager>();
         setHighscore = GameObject.Find("Manager").GetComponent<SetHighscore>();

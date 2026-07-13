@@ -33,10 +33,26 @@ public class StoreManager : MonoBehaviour
     [SerializeField] private Transform slimeContentObject;
     [SerializeField] private TMP_Text coinText;
 
+    // Fiyatın kaynağı kod; UI metni yalnızca gösterim. Inspector'dan öğe
+    // başına farklı fiyat vermek için doldurun, boş bırakılan öğeler
+    // varsayılan fiyatı kullanır.
+    [SerializeField] private int[] itemPrices;
+    private const int DefaultItemPrice = 500;
+
+    private int GetPrice(int itemIndex) =>
+        itemPrices != null && itemIndex < itemPrices.Length && itemPrices[itemIndex] > 0
+            ? itemPrices[itemIndex]
+            : DefaultItemPrice;
+
     private IEnumerator Start()
     {
-        userManager = GameObject.Find("UserData").GetComponent<UserManager>();
-        yield return new WaitUntil(() => userManager != null && userManager.IsAuthenticated);
+        yield return new WaitUntil(() => UserManager.Instance != null && UserManager.Instance.IsAuthenticated);
+        userManager = UserManager.Instance;
+
+        for (int i = 0; i < priceTexts.Length; i++)
+        {
+            priceTexts[i].text = GetPrice(i).ToString();
+        }
 
 #if !UNITY_WEBGL
 
@@ -56,7 +72,7 @@ public class StoreManager : MonoBehaviour
 
     public void Buy(int itemIndex)
     {
-        int price = int.Parse(priceTexts[itemIndex].text);
+        int price = GetPrice(itemIndex);
 
         if (userManager.user.coin >= price)
         {

@@ -13,6 +13,8 @@ using UnityEngine;
 
 public class UserManager : MonoBehaviour
 {
+    public static UserManager Instance { get; private set; }
+
     private const string DbUrl = "https://below-hell-f2f0f-default-rtdb.firebaseio.com";
 
 #if !UNITY_WEBGL
@@ -41,6 +43,13 @@ public class UserManager : MonoBehaviour
 
     private void Awake()
     {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        Instance = this;
         DontDestroyOnLoad(gameObject);
     }
 
@@ -78,7 +87,7 @@ public class UserManager : MonoBehaviour
     private IEnumerator SetOnlineWebGL()
     {
         if (user == null) yield break;
-        string url = $"{DbUrl}/Users/{user.userID}/isOnline.json";
+        string url = $"{DbUrl}/Users/{user.userID}/isOnline.json?auth={IdToken}";
         byte[] body = System.Text.Encoding.UTF8.GetBytes("true");
         using UnityWebRequest req = new(url, "PUT");
         req.uploadHandler   = new UploadHandlerRaw(body);
@@ -112,7 +121,7 @@ public class UserManager : MonoBehaviour
     private IEnumerator SetOfflineWebGL()
     {
         if (user == null) yield break;
-        string url = $"{DbUrl}/Users/{user.userID}/isOnline.json";
+        string url = $"{DbUrl}/Users/{user.userID}/isOnline.json?auth={IdToken}";
         byte[] body = System.Text.Encoding.UTF8.GetBytes("false");
         using UnityWebRequest req = new(url, "PUT");
         req.uploadHandler   = new UploadHandlerRaw(body);

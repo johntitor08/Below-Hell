@@ -36,7 +36,7 @@ public class SetProfileImage : MonoBehaviour
         databaseReference = FirebaseDatabase.DefaultInstance.RootReference;
 
 #endif
-        userManager = GameObject.Find("UserData").GetComponent<UserManager>();
+        userManager = UserManager.Instance;
         StartCoroutine(GetProfileImageFromDatabase());
         FileBrowser.SetFilters(true, new FileBrowser.Filter("Images", ".jpg", ".png"));
         FileBrowser.SetDefaultFilter(".jpg");
