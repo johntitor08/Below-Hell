@@ -282,7 +282,7 @@ public class MPPCharacterComponents : NetworkBehaviour
                 }
             }
 
-            if (Input.GetButtonDown("Jump"))
+            if (Input.GetButtonDown("Jump") || Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.W))
             {
                 if (canJump)
                 {
