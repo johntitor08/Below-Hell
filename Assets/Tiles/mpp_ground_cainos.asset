@@ -10,9 +10,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 13312, guid: 0000000000000000e000000000000000, type: 0}
-  m_Name: mpp_ground_tile
+  m_Name: mpp_ground_cainos
   m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.Tilemaps.Tile
-  m_Sprite: {fileID: 21300000, guid: e91295c3910aceb4fa19ef347c6d6a89, type: 3}
+  m_Sprite: {fileID: -8294162198892436036, guid: 157cbc340d2b7e64ab85168e80e95550,
+    type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_Transform:
     e00: 1

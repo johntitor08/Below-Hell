@@ -43,6 +43,17 @@ public class RadialFormMenu : MonoBehaviour
         root.SetActive(false);
     }
 
+    void Start()
+    {
+        // Form icons come from EssenceController.spriteLookup, which is built in its Awake.
+        // Awake order between components on the same object is undefined, so (re)assign the
+        // portraits here in Start (after all Awakes) — otherwise they render as blank squares.
+        if (essence == null) return;
+        foreach (var it in items)
+            if (it.portrait != null)
+                it.portrait.sprite = essence.GetFormSprite(it.id);
+    }
+
     void Build()
     {
         var canvasGO = new GameObject("Radial_Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
