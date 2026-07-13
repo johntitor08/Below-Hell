@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using TMPro;
 
@@ -49,6 +50,7 @@ public class SPFPlayerController : MonoBehaviour
     private int attackIndex;
     private bool canDamage;
     private HealthBar healthBar;
+    private bool killLoaded = false;
 
     void Start()
     {
@@ -67,6 +69,19 @@ public class SPFPlayerController : MonoBehaviour
         usernameText.text = userManager.user.username;
         currentHealth = maxHealth;
         healthBar.SetMaxHealth(maxHealth);
+        StartCoroutine(LoadKillScore());
+    }
+
+    // Load the player's stored kill record so SetKillScore only overwrites it when beaten
+    // (mirrors how the Shooter mode's highscore is loaded before play).
+    private IEnumerator LoadKillScore()
+    {
+#if UNITY_WEBGL
+        yield return setKillScore.GetKillScoreFromDatabase(userManager.user, userManager.IdToken);
+#else
+        yield return setKillScore.GetKillScoreFromDatabase(databaseReference, userManager.user);
+#endif
+        killLoaded = true;
     }
 
     void Update()
@@ -175,9 +190,12 @@ public class SPFPlayerController : MonoBehaviour
 
     private void SetKillScore()
     {
-        if (enemyKill > userManager.user.highscore)
+        // Wait until the stored kill count is loaded so a low session can't overwrite a higher record.
+        if (!killLoaded) return;
+
+        if (enemyKill > userManager.user.kill)
         {
-            userManager.user.highscore = enemyKill;
+            userManager.user.kill = enemyKill;
 
 #if UNITY_WEBGL
 

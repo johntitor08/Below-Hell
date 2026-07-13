@@ -18,7 +18,7 @@ public class SetKillScore : MonoBehaviour
     public IEnumerator SaveKillScoreToDatabase(User user, string idToken)
     {
         string url = "https://below-hell-f2f0f-default-rtdb.firebaseio.com/Users/" + user.userID + "/kill.json?auth=" + idToken;
-        byte[] bodyRaw = System.Text.Encoding.UTF8.GetBytes(user.highscore.ToString());
+        byte[] bodyRaw = System.Text.Encoding.UTF8.GetBytes(user.kill.ToString());
         using UnityWebRequest putRequest = new UnityWebRequest(url, "PUT");
         putRequest.uploadHandler = new UploadHandlerRaw(bodyRaw);
         putRequest.downloadHandler = new DownloadHandlerBuffer();
@@ -39,7 +39,7 @@ public class SetKillScore : MonoBehaviour
         {
             string response = getRequest.downloadHandler.text;
             if (response != "null" && int.TryParse(response, out int kill))
-                user.highscore = kill;
+                user.kill = kill;
         }
         else
         {
@@ -52,7 +52,7 @@ public class SetKillScore : MonoBehaviour
     public IEnumerator SaveKillScoreToDatabase(DatabaseReference databaseReference, User user)
     {
         if (databaseReference == null) { Debug.LogError("DatabaseReference is null"); yield break; }
-        var task = databaseReference.Child("Users").Child(user.userID).Child("kill").SetValueAsync(user.highscore);
+        var task = databaseReference.Child("Users").Child(user.userID).Child("kill").SetValueAsync(user.kill);
         yield return new WaitUntil(() => task.IsCompleted);
 
         if (task.Exception != null)
@@ -72,7 +72,7 @@ public class SetKillScore : MonoBehaviour
         {
             DataSnapshot snapshot = task.Result;
             if (snapshot != null && snapshot.Exists)
-                user.highscore = int.Parse(snapshot.Value.ToString());
+                user.kill = int.Parse(snapshot.Value.ToString());
         }
         else
         {

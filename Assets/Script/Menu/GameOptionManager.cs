@@ -9,7 +9,8 @@ public class GameOptionManager : MonoBehaviour
     [SerializeField] private GameObject platformerButton;
     [SerializeField] private GameObject survivorButton;
     [SerializeField] private GameObject fighterButton;
-    [SerializeField] private GameObject creatureButton;
+    [SerializeField] private GameObject creatureButton;            // MP: Creature Arena
+    [SerializeField] private GameObject creatureAdventureButton;   // SP: Creature Adventure
     private string action;
 
     private void Start()
@@ -35,6 +36,7 @@ public class GameOptionManager : MonoBehaviour
         survivorButton.SetActive(false);
         fighterButton.SetActive(true);
         if (creatureButton != null) creatureButton.SetActive(false);
+        if (creatureAdventureButton != null) creatureAdventureButton.SetActive(true);
         action = "Singleplayer";
 
     }
@@ -48,6 +50,7 @@ public class GameOptionManager : MonoBehaviour
         survivorButton.SetActive(true);
         fighterButton.SetActive(false);
         if (creatureButton != null) creatureButton.SetActive(true);
+        if (creatureAdventureButton != null) creatureAdventureButton.SetActive(false);
         action = "Multiplayer";
 
     }
@@ -96,6 +99,28 @@ public class GameOptionManager : MonoBehaviour
             ArenaConfig.Online = true;
             ArenaConfig.P2IsBot = false;
             SceneManager.LoadScene("CharacterSelect");
+
+        }
+
+    }
+
+    // Creature Adventure (single-player transformation campaign). Continue if a save
+    // exists, otherwise start a fresh run at the first level.
+    public void CreatureAdventure()
+    {
+        if (action != "Singleplayer") return;
+
+        if (GameProgress.HasSave)
+        {
+            string scene = GameProgress.LoadSave();
+            SceneManager.LoadScene(string.IsNullOrEmpty(scene) ? "CreatureTest" : scene);
+
+        }
+        else
+        {
+            GameProgress.Reset();
+            GameProgress.ClearSave();
+            SceneManager.LoadScene("CreatureTest");
 
         }
 

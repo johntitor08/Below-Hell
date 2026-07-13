@@ -9,7 +9,8 @@ public class User
     public bool isOnline;
     public bool isAdmin;
     public string profileImage;
-    public int highscore;
+    public int highscore;   // Shooter kill leaderboard (DB "highscore")
+    public int kill;        // Fighter kill leaderboard (DB "kill")
     public int first;
     public int coin;
     public int level;
@@ -29,6 +30,7 @@ public class User
         isAdmin = false;
         profileImage = "";
         highscore = 0;
+        kill = 0;
         first = 0;
         coin = 0;
         level = 1;
