@@ -1,39 +1,33 @@
 using TMPro;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 public class FriendItem : MonoBehaviour
 {
     public TMP_Text playerNameText;
 
+    private IFriendsHost FindHost()
+    {
+        GameObject manager = GameObject.Find("GameManager");
+        return manager != null ? manager.GetComponent<IFriendsHost>() : null;
+    }
+
     public void OpenProfile()
     {
-        if (SceneManager.GetActiveScene().name == "MPPGame")
+        IFriendsHost host = FindHost();
+
+        if (host != null)
         {
-            StartCoroutine(GameObject.Find("GameManager").GetComponent<MPPGameManager>().CheckPlayerUsernameFromDatabase(playerNameText.text));
-
+            StartCoroutine(host.CheckPlayerUsernameFromDatabase(playerNameText.text));
         }
-        else if (SceneManager.GetActiveScene().name == "MPSVGame")
-        {
-            StartCoroutine(GameObject.Find("GameManager").GetComponent<MPSVGameManager>().CheckPlayerUsernameFromDatabase(playerNameText.text));
-
-        }
-
     }
 
     public void RemoveFriend()
     {
-        if (SceneManager.GetActiveScene().name == "MPPGame")
+        IFriendsHost host = FindHost();
+
+        if (host != null)
         {
-            StartCoroutine(GameObject.Find("GameManager").GetComponent<MPPGameManager>().RemoveFriendFromDatabase(playerNameText.text));
-
+            StartCoroutine(host.RemoveFriendFromDatabase(playerNameText.text));
         }
-        else if (SceneManager.GetActiveScene().name == "MPSVGame")
-        {
-            StartCoroutine(GameObject.Find("GameManager").GetComponent<MPSVGameManager>().RemoveFriendFromDatabase(playerNameText.text));
-
-        }
-
     }
-
 }
