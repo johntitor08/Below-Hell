@@ -11,39 +11,20 @@ public class SPSShootingSystem : MonoBehaviour
 
     private void Update()
     {
-        Vector3 mousePosition = Camera.main.ScreenToWorldPoint(Input.mousePosition);
-        Vector2 direction = (mousePosition - transform.position).normalized;
-        transform.up = direction;
+        ShooterAiming.AimAtMouse(transform);
 
         if (Input.GetButtonDown("Fire1") && lastFiredTime >= fireFrequency)
         {
             Fire();
             lastFiredTime = 0;
-
         }
 
         lastFiredTime += Time.deltaTime;
-
     }
 
     private void Fire()
     {
         GameObject bullet = Instantiate(bulletPrefab, firePoint.position, transform.rotation, transform.parent.parent);
-
-        if (!isBiggerBullet)
-        {
-            bullet.transform.localScale = new Vector3(0.15f, 0.15f, 0.15f);
-
-        }
-        else
-        {
-            bullet.transform.localScale = new Vector3(0.3f, 0.3f, 0.3f);
-
-        }
-
-        Rigidbody2D rb = bullet.GetComponent<Rigidbody2D>();
-        rb.linearVelocity = transform.up * bulletSpeed;
-
+        ShooterAiming.ConfigureBullet(bullet, isBiggerBullet, transform.up, bulletSpeed);
     }
-
 }

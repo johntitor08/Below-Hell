@@ -25,13 +25,10 @@ public class SPSPlayerComponents : MonoBehaviour
     [SerializeField] private int maxHealth = 30;
     private int currentHealth;
     public int enemyKill = 0;
-    private float timeInvisibility = 0;
-    private float elapsedTime;
-    private readonly float transitionTime = 1;
-    private float timeBulletFrequency = 0;
-    public bool isInvisible = false;
-    private bool isBulletFrequent = false;
-    private float timeBiggerBullet = 0;
+    private readonly ShooterPowerupTimers powerups = new();
+    private readonly InvisibilityFade fade = new();
+
+    public bool isInvisible => powerups.IsInvisible;
 
     private void Start()
     {
@@ -49,45 +46,20 @@ public class SPSPlayerComponents : MonoBehaviour
         spriteRendererIcon = transform.Find("MinimapIcon").GetComponent<SpriteRenderer>();
         currentHealth = maxHealth;
         usernameText.color = new Color32(255, 221, 0, 255);
-        elapsedTime = transitionTime * 2;
     }
 
     private void Update()
     {
-        if (timeInvisibility > 0)
-        {
-            BeInvisible();
-            isInvisible = true;
-        }
-        else
-        {
-            BeVisible();
-            isInvisible = false;
-        }
+        float alpha = powerups.IsInvisible
+            ? fade.FadeOutAlpha(Time.deltaTime)
+            : fade.FadeInAlpha(Time.deltaTime);
+        InvisibilityFade.ApplyAlpha(spriteRenderer, alpha);
+        InvisibilityFade.ApplyAlpha(spriteRendererIcon, alpha);
 
-        if (timeBulletFrequency > 0)
-        {
-            shootingSystem.fireFrequency = 0.2f;
-            isBulletFrequent = true;
-        }
-        else
-        {
-            shootingSystem.fireFrequency = 0.5f;
-            isBulletFrequent = false;
-        }
+        shootingSystem.fireFrequency = powerups.CurrentFireInterval;
+        shootingSystem.isBiggerBullet = powerups.IsBiggerBullet;
 
-        if (timeBiggerBullet > 0)
-        {
-            shootingSystem.isBiggerBullet = true;
-        }
-        else
-        {
-            shootingSystem.isBiggerBullet = false;
-        }
-
-        timeInvisibility -= Time.deltaTime;
-        timeBulletFrequency -= Time.deltaTime;
-        timeBiggerBullet -= Time.deltaTime;
+        powerups.Tick(Time.deltaTime);
         gameManager.scoreText.text = "Score: " + enemyKill;
         SetHighscore();
     }
@@ -113,60 +85,16 @@ public class SPSPlayerComponents : MonoBehaviour
         Destroy(gameObject);
     }
 
-    private void BeInvisible()
-    {
-        if (elapsedTime <= transitionTime)
-        {
-            elapsedTime += Time.deltaTime;
-        }
-
-        float time = elapsedTime / transitionTime;
-        float alpha = Mathf.Lerp(1, 0, time);
-        spriteRenderer.color = new Color(spriteRenderer.color.r, spriteRenderer.color.g, spriteRenderer.color.b, alpha);
-        spriteRendererIcon.color = new Color(spriteRendererIcon.color.r, spriteRendererIcon.color.g, spriteRendererIcon.color.b, alpha);
-    }
-
-    private void BeVisible()
-    {
-        if (elapsedTime - transitionTime <= transitionTime)
-        {
-            elapsedTime += Time.deltaTime;
-        }
-
-        float time = (elapsedTime - transitionTime) / transitionTime;
-        float alpha = Mathf.Lerp(0, 1, time);
-        spriteRenderer.color = new Color(spriteRenderer.color.r, spriteRenderer.color.g, spriteRenderer.color.b, alpha);
-        spriteRendererIcon.color = new Color(spriteRendererIcon.color.r, spriteRendererIcon.color.g, spriteRendererIcon.color.b, alpha);
-    }
-
     private void OnTriggerEnter2D(Collider2D collision)
     {
-        if (collision.gameObject.CompareTag("Invisibility"))
+        if (powerups.TryConsume(collision, out bool invisibilityJustStarted))
         {
-            timeInvisibility = 10;
-
-            if (isInvisible)
+            if (invisibilityJustStarted)
             {
-                timeInvisibility += 10;
-            }
-            else
-            {
-                elapsedTime = 0;
+                fade.BeginFadeOut();
             }
 
-            Destroy(collision.gameObject);
-        }
-
-        if (collision.gameObject.CompareTag("BulletFrequency"))
-        {
-            timeBulletFrequency = 10;
-
-            if (isBulletFrequent)
-            {
-                timeBulletFrequency += 10;
-            }
-
-            Destroy(collision.gameObject);
+            return;
         }
 
         if (collision.gameObject.CompareTag("Health"))
@@ -174,18 +102,6 @@ public class SPSPlayerComponents : MonoBehaviour
             currentHealth = Mathf.Min(currentHealth + 1, maxHealth);
             spriteRenderer.color += new Color32(0, 5, 5, 0);
             spriteRendererIcon.color += new Color32(0, 5, 5, 0);
-            Destroy(collision.gameObject);
-        }
-
-        if (collision.gameObject.CompareTag("BiggerBullet"))
-        {
-            timeBiggerBullet = 10;
-
-            if (shootingSystem.isBiggerBullet)
-            {
-                timeBiggerBullet += 10;
-            }
-
             Destroy(collision.gameObject);
         }
     }

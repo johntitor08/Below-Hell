@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using TMPro;
 using Unity.Netcode;
 using Unity.Collections;
-using Unity.Services.Lobbies.Models;
 using UnityEngine;
 
 [RequireComponent(typeof(SpriteRenderer))]
@@ -19,13 +18,9 @@ public class MPSPlayerComponents : NetworkBehaviour
     private readonly List<PlayerNameItem> playerNameItems = new();
     public int maxHealth = 30;
     private int currentHealth;
-    private float timeInvisibility = 0;
-    private float elapsedTime;
-    private readonly float transitionTime = 1;
-    private float timeBulletFrequency = 0;
+    private readonly ShooterPowerupTimers powerups = new();
+    private readonly InvisibilityFade fade = new();
     private bool invisibleState = false;
-    private bool isBulletFrequent = false;
-    private float timeBiggerBullet = 0;
     private int playerCount = 0;
 
     public override void OnNetworkSpawn()
@@ -37,7 +32,6 @@ public class MPSPlayerComponents : NetworkBehaviour
         gameManager = GameObject.Find("GameManager").GetComponent<MPSGameManager>();
         spriteRenderer = GetComponent<SpriteRenderer>();
         currentHealth = maxHealth;
-        elapsedTime = transitionTime * 2;
 
         // Each player's nickname is networked and written by its owner, so every
         // client shows the correct name per character. Previously names were matched
@@ -77,75 +71,38 @@ public class MPSPlayerComponents : NetworkBehaviour
     {
         if (IsOwner)
         {
-            if (timeInvisibility > 0 && !invisibleState)
+            if (powerups.IsInvisible && !invisibleState)
             {
                 invisibleState = true;
                 BeInvisibleServerRpc();
             }
-            else if (timeInvisibility <= 0 && invisibleState)
+            else if (!powerups.IsInvisible && invisibleState)
             {
                 invisibleState = false;
                 BeVisibleServerRpc();
             }
 
-            if (timeBulletFrequency > 0)
-            {
-                shootingSystem.fireFrequency = 0.2f;
-                isBulletFrequent = true;
-
-            }
-            else
-            {
-                shootingSystem.fireFrequency = 0.5f;
-                isBulletFrequent = false;
-
-            }
-
-            if (timeBiggerBullet > 0)
-            {
-                shootingSystem.isBiggerBullet = true;
-
-            }
-            else
-            {
-                shootingSystem.isBiggerBullet = false;
-
-            }
+            shootingSystem.fireFrequency = powerups.CurrentFireInterval;
+            shootingSystem.isBiggerBullet = powerups.IsBiggerBullet;
 
             if (Input.GetKey(KeyCode.Tab))
             {
                 gameManager.panelPlayerList.SetActive(true);
-
             }
             else
             {
                 gameManager.panelPlayerList.SetActive(false);
-
             }
 
             if (Input.GetKeyDown(KeyCode.Escape))
             {
-                if (gameManager.panelOptions.activeInHierarchy)
-                {
-                    gameManager.panelOptions.SetActive(false);
-
-                }
-                else
-                {
-                    gameManager.panelOptions.SetActive(true);
-
-                }
-
+                gameManager.panelOptions.SetActive(!gameManager.panelOptions.activeInHierarchy);
             }
 
             usernameText.text = userManager.user.username;
             UpdatePlayerList();
-            timeInvisibility -= Time.deltaTime;
-            timeBulletFrequency -= Time.deltaTime;
-            timeBiggerBullet -= Time.deltaTime;
-
+            powerups.Tick(Time.deltaTime);
         }
-
     }
 
     [Rpc(SendTo.Server)]
@@ -177,102 +134,57 @@ public class MPSPlayerComponents : NetworkBehaviour
             if (IsOwner)
             {
                 gameManager.panelPlayerDied.SetActive(true);
-
             }
 
             if (IsServer)
             {
                 Destroy(gameObject);
-
             }
-
         }
 
         spriteRenderer.color -= new Color32(0, 5, 5, 0);
-
     }
 
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
     private void BeInvisibleServerRpc()
     {
         BeInvisibleClientRpc();
-
     }
 
     [ClientRpc]
     private void BeInvisibleClientRpc()
     {
-        if (elapsedTime <= transitionTime)
-        {
-            elapsedTime += Time.deltaTime;
-
-        }
-
-        float time = elapsedTime / transitionTime;
-        float alpha = Mathf.Lerp(1, 0, time);
-        spriteRenderer.color = new Color(spriteRenderer.color.r, spriteRenderer.color.g, spriteRenderer.color.b, alpha);
-        spriteRendererIcon.color = new Color(spriteRenderer.color.r, spriteRenderer.color.g, spriteRenderer.color.b, alpha);
-
+        float alpha = fade.FadeOutAlpha(Time.deltaTime);
+        InvisibilityFade.ApplyAlpha(spriteRenderer, alpha);
+        InvisibilityFade.ApplyAlpha(spriteRendererIcon, alpha);
     }
 
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
     private void BeVisibleServerRpc()
     {
         BeVisibleClientRpc();
-
     }
 
     [ClientRpc]
     private void BeVisibleClientRpc()
     {
-        if (elapsedTime - transitionTime <= transitionTime)
-        {
-            elapsedTime += Time.deltaTime;
-
-        }
-
-        float time = (elapsedTime - transitionTime) / transitionTime;
-        float alpha = Mathf.Lerp(0, 1, time);
-        spriteRenderer.color = new Color(spriteRenderer.color.r, spriteRenderer.color.g, spriteRenderer.color.b, alpha);
-        spriteRendererIcon.color = new Color(spriteRenderer.color.r, spriteRenderer.color.g, spriteRenderer.color.b, alpha);
-
+        float alpha = fade.FadeInAlpha(Time.deltaTime);
+        InvisibilityFade.ApplyAlpha(spriteRenderer, alpha);
+        InvisibilityFade.ApplyAlpha(spriteRendererIcon, alpha);
     }
 
     private void OnTriggerEnter2D(Collider2D collision)
     {
         if (IsOwner)
         {
-            if (collision.gameObject.CompareTag("Invisibility"))
+            if (powerups.TryConsume(collision, out bool invisibilityJustStarted))
             {
-                timeInvisibility = 10;
-
-                if (invisibleState)
+                if (invisibilityJustStarted)
                 {
-                    timeInvisibility += 10;
-
-                }
-                else
-                {
-                    elapsedTime = 0;
-
+                    fade.BeginFadeOut();
                 }
 
-                Destroy(collision.gameObject);
-
-            }
-
-            if (collision.gameObject.CompareTag("BulletFrequency"))
-            {
-                timeBulletFrequency = 10;
-
-                if (isBulletFrequent)
-                {
-                    timeBulletFrequency += 10;
-
-                }
-
-                Destroy(collision.gameObject);
-
+                return;
             }
 
             if (collision.gameObject.CompareTag("Health"))
@@ -281,25 +193,8 @@ public class MPSPlayerComponents : NetworkBehaviour
                 spriteRenderer.color += new Color32(0, 5, 5, 0);
                 spriteRendererIcon.color += new Color32(0, 5, 5, 0);
                 Destroy(collision.gameObject);
-
             }
-
-            if (collision.gameObject.CompareTag("BiggerBullet"))
-            {
-                timeBiggerBullet = 10;
-
-                if (shootingSystem.isBiggerBullet)
-                {
-                    timeBiggerBullet += 10;
-
-                }
-
-                Destroy(collision.gameObject);
-
-            }
-
         }
-
     }
 
     private void UpdatePlayerList()
@@ -311,15 +206,12 @@ public class MPSPlayerComponents : NetworkBehaviour
             if (string.IsNullOrEmpty(player.GetComponentInChildren<Canvas>().transform.Find("PlayerName").GetComponent<TMP_Text>().text))
             {
                 return;
-
             }
-
         }
 
         if (playerCount == players.Length)
         {
             return;
-
         }
 
         playerCount = players.Length;
@@ -327,7 +219,6 @@ public class MPSPlayerComponents : NetworkBehaviour
         foreach (PlayerNameItem playerNameItem in playerNameItems)
         {
             Destroy(playerNameItem.gameObject);
-
         }
 
         playerNameItems.Clear();
@@ -337,9 +228,6 @@ public class MPSPlayerComponents : NetworkBehaviour
             PlayerNameItem newPlayerTextItem = Instantiate(gameManager.playerNameItemPrefab, gameManager.playerNameItemContentObject);
             newPlayerTextItem.SetPlayerNickname(player.GetComponentInChildren<Canvas>().transform.Find("PlayerName").GetComponent<TMP_Text>().text);
             playerNameItems.Add(newPlayerTextItem);
-
         }
-
     }
-
 }

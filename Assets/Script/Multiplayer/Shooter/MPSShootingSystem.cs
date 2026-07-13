@@ -14,11 +14,9 @@ public class MPSShootingSystem : NetworkBehaviour
     {
         if (IsOwner)
         {
-            Vector3 mousePosition = Camera.main.ScreenToWorldPoint(Input.mousePosition);
-            Vector2 direction = (mousePosition - transform.position).normalized;
-            transform.up = direction;
+            ShooterAiming.AimAtMouse(transform);
 
-            if (Input.GetButtonDown("Fire1") && lastFiredTime > fireFrequency)
+            if (Input.GetButtonDown("Fire1") && lastFiredTime >= fireFrequency)
             {
                 FireServerRpc(firePoint.position, transform.rotation, isBiggerBullet);
                 lastFiredTime = 0;
@@ -32,8 +30,7 @@ public class MPSShootingSystem : NetworkBehaviour
     private void FireServerRpc(Vector3 position, Quaternion rotation, bool biggerBullet)
     {
         GameObject bullet = Instantiate(bulletPrefab, position, rotation);
-        bullet.transform.localScale = biggerBullet ? new Vector3(0.3f, 0.3f, 0.3f) : new Vector3(0.15f, 0.15f, 0.15f);
-        bullet.GetComponent<Rigidbody2D>().linearVelocity = rotation * Vector3.up * bulletSpeed;
+        ShooterAiming.ConfigureBullet(bullet, biggerBullet, rotation * Vector3.up, bulletSpeed);
         bullet.GetComponent<NetworkObject>().Spawn();
     }
 }
