@@ -53,6 +53,30 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scene/SinglePlayer/Fighter/SPFGame.unity
     guid: 14a040730853b3248a847da8daef5064
+  - enabled: 1
+    path: Assets/Scene/Creature/Adventure/CreatureTest.unity
+    guid: a234b0ed376efde4b9ca1b2d79ca563f
+  - enabled: 1
+    path: Assets/Scene/Creature/Adventure/CreatureLevel2.unity
+    guid: 219022c8c9ab4e541a037555978d6947
+  - enabled: 1
+    path: Assets/Scene/Creature/Menu/CreatureMenu.unity
+    guid: cffdc4862c8f2e9409edd9d5b3a28c56
+  - enabled: 1
+    path: Assets/Scene/Creature/Arena/CreatureArena.unity
+    guid: dbc6e563513dbc044b00a37a9c773043
+  - enabled: 1
+    path: Assets/Scene/Creature/Menu/CharacterSelect.unity
+    guid: afed68c84c7653349aff89104c980a4c
+  - enabled: 1
+    path: Assets/Scene/Creature/Menu/MapSelect.unity
+    guid: 25dc12c8698daa44ca845c3421d544db
+  - enabled: 1
+    path: Assets/Scene/Creature/Arena/NetArena.unity
+    guid: c7adb4a47f59b934c838532f69be7cfa
+  - enabled: 1
+    path: Assets/Scene/MultiPlayer/Creature/MPCLobby.unity
+    guid: c51483325dc89cd4caf96af764b68083
   m_configObjects:
     com.unity.adaptivePerformance.basic.provider_settings: {fileID: 11400000, guid: 668998007f3e54e40abd9728b57c59da,
       type: 2}

@@ -9,6 +9,7 @@ public class GameOptionManager : MonoBehaviour
     [SerializeField] private GameObject platformerButton;
     [SerializeField] private GameObject survivorButton;
     [SerializeField] private GameObject fighterButton;
+    [SerializeField] private GameObject creatureButton;
     private string action;
 
     private void Start()
@@ -33,6 +34,7 @@ public class GameOptionManager : MonoBehaviour
         platformerButton.SetActive(false);
         survivorButton.SetActive(false);
         fighterButton.SetActive(true);
+        if (creatureButton != null) creatureButton.SetActive(false);
         action = "Singleplayer";
 
     }
@@ -45,6 +47,7 @@ public class GameOptionManager : MonoBehaviour
         platformerButton.SetActive(true);
         survivorButton.SetActive(true);
         fighterButton.SetActive(false);
+        if (creatureButton != null) creatureButton.SetActive(true);
         action = "Multiplayer";
 
     }
@@ -79,6 +82,20 @@ public class GameOptionManager : MonoBehaviour
         if (action == "Multiplayer")
         {
             SceneManager.LoadScene("MPSVLobby");
+
+        }
+
+    }
+
+    // Creature Arena (online PvP) — its own relay/IP lobby lives in the NetArena flow.
+    // Each client picks a creature in CharacterSelect, then hosts or joins in NetArena.
+    public void Creature()
+    {
+        if (action == "Multiplayer")
+        {
+            ArenaConfig.Online = true;
+            ArenaConfig.P2IsBot = false;
+            SceneManager.LoadScene("CharacterSelect");
 
         }
 

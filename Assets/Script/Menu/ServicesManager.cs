@@ -73,6 +73,11 @@ public class ServicesManager : MonoBehaviour
             gameMode = "Survivor";
 
         }
+        else if (SceneManager.GetActiveScene().name == "MPCLobby")
+        {
+            gameMode = "Creature";
+
+        }
 
     }
 
@@ -193,6 +198,12 @@ public class ServicesManager : MonoBehaviour
             if (gameMode == "Survivor")
             {
                 maxPlayers = 5;
+
+            }
+
+            if (gameMode == "Creature")
+            {
+                maxPlayers = 2;
 
             }
 
@@ -632,6 +643,7 @@ public class ServicesManager : MonoBehaviour
         if (activeScene == "MPSLobby") return "MPSGame";
         if (activeScene == "MPPLobby") return "MPPGame";
         if (activeScene == "MPSVLobby") return "MPSVGame";
+        if (activeScene == "MPCLobby") return "NetArena";
 
         return null;
     }
