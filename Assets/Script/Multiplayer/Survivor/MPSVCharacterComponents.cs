@@ -52,7 +52,6 @@ public class MPSVCharacterComponents : NetworkBehaviour
     [SerializeField] private Transform objectLaunchPoint;
     private readonly NetworkVariable<FixedString64Bytes> netNickname = new(writePerm: NetworkVariableWritePermission.Owner);
     private readonly NetworkVariable<int> netSkinIndex = new(-1, writePerm: NetworkVariableWritePermission.Owner);
-    private List<PlayerNameItem> playerNameItems = new();
     private bool isMapCompleted;
     private string winnerPlayerNickname;
     private GameObject emoji;
@@ -63,7 +62,7 @@ public class MPSVCharacterComponents : NetworkBehaviour
     private bool isJumped = false;
     private bool isFell = true;
     private float emojiTime = 0;
-    private int playerCount = 0;
+    private PlayerListUI playerList;
     private static readonly WaitForSeconds _waitForSeconds0_1 = new WaitForSeconds(0.1f);
 
     public override void OnNetworkSpawn()
@@ -86,6 +85,7 @@ public class MPSVCharacterComponents : NetworkBehaviour
         userManager = UserManager.Instance;
         servicesManager = GameObject.Find("NetworkManager").GetComponent<ServicesManager>();
         gameManager = GameObject.Find("GameManager").GetComponent<MPSVGameManager>();
+        playerList = new PlayerListUI(gameManager.playerNameItemPrefab, gameManager.playerNameItemContentObject);
         setFirst = GameObject.Find("GameManager").GetComponent<SetFirst>();
         gameManager.registrationDateText.text = "Registration Date: " + userManager.user.registrationDate.ToString().Split(' ')[0];
         GameObject[] players = GameObject.FindGameObjectsWithTag("Player");
@@ -189,7 +189,7 @@ public class MPSVCharacterComponents : NetworkBehaviour
             }
             else if (IsFinished() && !isMapCompleted && elapsedTime > 10)
             {
-                if (playerCount > 1)
+                if (playerList.PlayerCount > 1)
                 {
                     userManager.user.first++;
 
@@ -291,7 +291,7 @@ public class MPSVCharacterComponents : NetworkBehaviour
             Flip();
 
             if (!IsServer)
-                UpdatePlayerList();
+                playerList.Refresh();
 
             elapsedTime += Time.deltaTime;
             emojiTime += Time.deltaTime;
@@ -513,33 +513,6 @@ public class MPSVCharacterComponents : NetworkBehaviour
         GameObject messageObject = Instantiate(gameManager.messagePrefab, gameManager.messageContentObject);
         messageObject.GetComponent<Message>().SetMessageText(username + ": " + message);
         messageObject.transform.localScale = gameManager.messageContentObject.transform.localScale;
-    }
-
-    private void UpdatePlayerList()
-    {
-        GameObject[] players = GameObject.FindGameObjectsWithTag("Player");
-
-        foreach (GameObject player in players)
-        {
-            if (string.IsNullOrEmpty(player.GetComponentInChildren<Canvas>().transform.Find("PlayerName").GetComponent<TMP_Text>().text))
-                return;
-        }
-
-        if (playerCount == players.Length) return;
-
-        playerCount = players.Length;
-
-        foreach (PlayerNameItem playerNameItem in playerNameItems)
-            Destroy(playerNameItem.gameObject);
-
-        playerNameItems.Clear();
-
-        foreach (GameObject player in players)
-        {
-            PlayerNameItem newPlayerTextItem = Instantiate(gameManager.playerNameItemPrefab, gameManager.playerNameItemContentObject);
-            newPlayerTextItem.SetPlayerNickname(player.GetComponentInChildren<Canvas>().transform.Find("PlayerName").GetComponent<TMP_Text>().text);
-            playerNameItems.Add(newPlayerTextItem);
-        }
     }
 
     private async void SetLobbyMap()

@@ -15,13 +15,12 @@ public class MPSPlayerComponents : NetworkBehaviour
     private MPSGameManager gameManager;
     [SerializeField] private TMP_Text usernameText;
     private readonly NetworkVariable<FixedString64Bytes> netNickname = new(writePerm: NetworkVariableWritePermission.Owner);
-    private readonly List<PlayerNameItem> playerNameItems = new();
     public int maxHealth = 30;
     private int currentHealth;
     private readonly ShooterPowerupTimers powerups = new();
     private readonly InvisibilityFade fade = new();
     private bool invisibleState = false;
-    private int playerCount = 0;
+    private PlayerListUI playerList;
 
     public override void OnNetworkSpawn()
     {
@@ -30,6 +29,7 @@ public class MPSPlayerComponents : NetworkBehaviour
         servicesManager = GameObject.Find("NetworkManager").GetComponent<ServicesManager>();
         spriteRendererIcon = transform.Find("MinimapIcon").GetComponent<SpriteRenderer>();
         gameManager = GameObject.Find("GameManager").GetComponent<MPSGameManager>();
+        playerList = new PlayerListUI(gameManager.playerNameItemPrefab, gameManager.playerNameItemContentObject);
         spriteRenderer = GetComponent<SpriteRenderer>();
         currentHealth = maxHealth;
 
@@ -100,7 +100,7 @@ public class MPSPlayerComponents : NetworkBehaviour
             }
 
             usernameText.text = userManager.user.username;
-            UpdatePlayerList();
+            playerList.Refresh();
             powerups.Tick(Time.deltaTime);
         }
     }
@@ -194,40 +194,6 @@ public class MPSPlayerComponents : NetworkBehaviour
                 spriteRendererIcon.color += new Color32(0, 5, 5, 0);
                 Destroy(collision.gameObject);
             }
-        }
-    }
-
-    private void UpdatePlayerList()
-    {
-        GameObject[] players = GameObject.FindGameObjectsWithTag("Player");
-
-        foreach (GameObject player in players)
-        {
-            if (string.IsNullOrEmpty(player.GetComponentInChildren<Canvas>().transform.Find("PlayerName").GetComponent<TMP_Text>().text))
-            {
-                return;
-            }
-        }
-
-        if (playerCount == players.Length)
-        {
-            return;
-        }
-
-        playerCount = players.Length;
-
-        foreach (PlayerNameItem playerNameItem in playerNameItems)
-        {
-            Destroy(playerNameItem.gameObject);
-        }
-
-        playerNameItems.Clear();
-
-        foreach (GameObject player in players)
-        {
-            PlayerNameItem newPlayerTextItem = Instantiate(gameManager.playerNameItemPrefab, gameManager.playerNameItemContentObject);
-            newPlayerTextItem.SetPlayerNickname(player.GetComponentInChildren<Canvas>().transform.Find("PlayerName").GetComponent<TMP_Text>().text);
-            playerNameItems.Add(newPlayerTextItem);
         }
     }
 }

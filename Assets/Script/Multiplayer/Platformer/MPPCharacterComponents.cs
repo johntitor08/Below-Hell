@@ -62,7 +62,6 @@ public class MPPCharacterComponents : NetworkBehaviour
     [SerializeField] private Transform objectLaunchPoint;
     private readonly NetworkVariable<FixedString64Bytes> netNickname = new(writePerm: NetworkVariableWritePermission.Owner);
     private readonly NetworkVariable<int> netSkinIndex = new(-1, writePerm: NetworkVariableWritePermission.Owner);
-    private readonly List<PlayerNameItem> playerNameItems = new();
     private bool isMapCompleted;
     private string winnerPlayerNickname;
     private LineRenderer lineRenderer;
@@ -77,7 +76,7 @@ public class MPPCharacterComponents : NetworkBehaviour
     private bool isJumped = false;
     private bool isFell = true;
     private float emojiTime = 0;
-    private int playerCount = 0;
+    private PlayerListUI playerList;
 
     public override void OnNetworkSpawn()
     {
@@ -85,6 +84,7 @@ public class MPPCharacterComponents : NetworkBehaviour
         userManager = UserManager.Instance;
         servicesManager = GameObject.Find("NetworkManager").GetComponent<ServicesManager>();
         gameManager = GameObject.Find("GameManager").GetComponent<MPPGameManager>();
+        playerList = new PlayerListUI(gameManager.playerNameItemPrefab, gameManager.playerNameItemContentObject);
         setFirst = GameObject.Find("GameManager").GetComponent<SetFirst>();
         inventorySystem = GameObject.Find("GameManager").GetComponent<InventorySystem>();
         gameManager.registrationDateText.text = "Registration Date: " + userManager.user.registrationDate.ToString().Split(' ')[0];
@@ -236,7 +236,7 @@ public class MPPCharacterComponents : NetworkBehaviour
             }
             else if (IsFinished() && !isMapCompleted && elapsedTime > 10 && !gameManager.panelPlayerCompleted.activeInHierarchy)
             {
-                if (playerCount > 1)
+                if (playerList.PlayerCount > 1)
                 {
                     userManager.user.first++;
 
@@ -421,7 +421,7 @@ public class MPPCharacterComponents : NetworkBehaviour
 
             WallSlide();
             Flip();
-            UpdatePlayerList();
+            playerList.Refresh();
             elapsedTime += Time.deltaTime;
             emojiTime += Time.deltaTime;
         }
@@ -676,34 +676,6 @@ public class MPPCharacterComponents : NetworkBehaviour
         {
             if (fullText.Length > i * 15)
                 rt.sizeDelta = new Vector2(rt.sizeDelta.x, rt.sizeDelta.y + 25);
-        }
-    }
-
-    private void UpdatePlayerList()
-    {
-        GameObject[] players = GameObject.FindGameObjectsWithTag("Player");
-
-        foreach (GameObject player in players)
-        {
-            if (string.IsNullOrEmpty(player.GetComponentInChildren<Canvas>().transform.Find("PlayerName").GetComponent<TMP_Text>().text))
-                return;
-        }
-
-        if (playerCount == players.Length)
-            return;
-
-        playerCount = players.Length;
-
-        foreach (PlayerNameItem playerNameItem in playerNameItems)
-            Destroy(playerNameItem.gameObject);
-
-        playerNameItems.Clear();
-
-        foreach (GameObject player in players)
-        {
-            PlayerNameItem newPlayerTextItem = Instantiate(gameManager.playerNameItemPrefab, gameManager.playerNameItemContentObject);
-            newPlayerTextItem.SetPlayerNickname(player.GetComponentInChildren<Canvas>().transform.Find("PlayerName").GetComponent<TMP_Text>().text);
-            playerNameItems.Add(newPlayerTextItem);
         }
     }
 
