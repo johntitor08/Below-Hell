@@ -76,6 +76,8 @@ public class SPFPlayerController : MonoBehaviour
     // (mirrors how the Shooter mode's highscore is loaded before play).
     private IEnumerator LoadKillScore()
     {
+        if (setKillScore == null || userManager == null) yield break;
+        yield return new WaitUntil(() => userManager.IsAuthenticated);
 #if UNITY_WEBGL
         yield return setKillScore.GetKillScoreFromDatabase(userManager.user, userManager.IdToken);
 #else

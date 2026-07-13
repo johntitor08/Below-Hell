@@ -194169,6 +194169,7 @@ GameObject:
   m_Component:
   - component: {fileID: 336549257}
   - component: {fileID: 336549258}
+  - component: {fileID: 336549259}
   m_Layer: 0
   m_Name: Manager
   m_TagString: Untagged
@@ -194208,6 +194209,18 @@ MonoBehaviour:
   scoreText: {fileID: 1859271555}
   scoreTextInPanelPlayerDied: {fileID: 766350593}
   isJustDied: 0
+--- !u!114 &336549259
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 336549256}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 426246ed70c9f1f48934f2c0971abde2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SetKillScore
 --- !u!1 &337405945
 GameObject:
   m_ObjectHideFlags: 0
