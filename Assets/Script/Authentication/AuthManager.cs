@@ -52,6 +52,7 @@ public class AuthManager : MonoBehaviour
     private void Start()
     {
         userManager = GameObject.Find("UserData").GetComponent<UserManager>();
+        SetUIInteractable(false);
 
 #if !UNITY_WEBGL
 
@@ -59,7 +60,6 @@ public class AuthManager : MonoBehaviour
 
 #endif
 
-        SetUIInteractable(false);
         StartCoroutine(InitializeFirebase());
     }
 
