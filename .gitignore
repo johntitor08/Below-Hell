@@ -22,3 +22,7 @@ Assets/Firebase/Plugins/x86_64/FirebaseCppApp-13_6_0.so.meta
 *.sln
 *.sln*
 /node_modules
+
+# Firebase emülatör logları
+firebase-debug.log
+database-debug.log
