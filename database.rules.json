@@ -11,7 +11,7 @@
         // Yalnızca giriş yapmış kullanıcı, boş bir kullanıcı adını
         // kendi uid'siyle rezerve edebilir. Var olan kayıt değiştirilemez.
         ".write": "auth != null && !data.exists() && newData.val() === auth.uid",
-        ".validate": "newData.isString()"
+        ".validate": "newData.isString() && $username.length >= 3 && $username.length <= 12"
       }
     },
 
@@ -21,16 +21,51 @@
       ".read": "auth != null",
       "$uid": {
         ".write": "auth != null && auth.uid === $uid",
-        "coin": { ".validate": "newData.isNumber() && newData.val() >= 0" },
-        "highscore": { ".validate": "newData.isNumber() && newData.val() >= 0" },
-        "kill": { ".validate": "newData.isNumber() && newData.val() >= 0" },
-        "first": { ".validate": "newData.isNumber() && newData.val() >= 0" },
-        "level": { ".validate": "newData.isNumber() && newData.val() >= 1" },
+
+        // Kimlik alanları: kayıtta bir kez yazılır, sonra değişmez.
+        "username": { ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 12 && (!data.exists() || newData.val() === data.val())" },
+        "userID": { ".validate": "newData.val() === $uid" },
+        "registrationDate": { ".validate": "newData.isString() && newData.val().length <= 64 && (!data.exists() || newData.val() === data.val())" },
+        // Kullanıcı kendini admin yapamaz: mevcut değer korunabilir ya da false yazılabilir.
+        "isAdmin": { ".validate": "newData.val() === false || newData.val() === data.val()" },
+        // Oyun level'i hiç güncellemiyor; kayıttaki 1 değeri sabit kalır.
+        "level": { ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 1) || newData.val() === data.val())" },
+
         "isOnline": { ".validate": "newData.isBoolean()" },
         "lastSeen": { ".validate": "newData.isNumber()" },
-        "username": { ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 12" },
-        // Kullanıcı kendini admin yapamaz: mevcut değer korunabilir ya da false yazılabilir.
-        "isAdmin": { ".validate": "newData.val() === false || newData.val() === data.val()" }
+
+        // Skorlar tam sayı ve yalnızca artabilir (düşük bir oturum rekoru silemez).
+        "highscore": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 1000000 && (!data.exists() || newData.val() >= data.val())" },
+        "kill": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 1000000 && (!data.exists() || newData.val() >= data.val())" },
+        // Birincilik her galibiyette 1 artırılıp kaydediliyor; bir yazmada en fazla 3 artabilir.
+        "first": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && ((!data.exists() && newData.val() >= 0 && newData.val() <= 3) || (data.exists() && newData.val() >= data.val() && newData.val() <= data.val() + 3))" },
+
+        // Coin istemcide toplanıp harcanınca toplamıyla yazılıyor; kurallar
+        // miktarı doğrulayamaz, yalnızca geçerli bir tam sayı olmasını sağlar.
+        "coin": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 10000000" },
+
+        "gender": { ".validate": "newData.isString() && newData.val().length <= 32" },
+        // Kabile bir kez seçilir; doluysa değiştirilemez.
+        "tribe": { ".validate": "newData.isString() && newData.val().length <= 64 && (!data.exists() || data.val() === '' || newData.val() === data.val())" },
+        // Base64 JPEG; liderlik tablosu tüm Users'ı okuduğu için boyutu sınırlı (~1,5 MB resim).
+        "profileImage": { ".validate": "newData.isString() && newData.val().length <= 2000000" },
+
+        "selectedCharacterSkin": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() < 100" },
+        // Satın alınan skinler 5'ten başlar; en fazla 100 öğe.
+        "characterSkins": {
+          "$i": { ".validate": "$i.length <= 2 && newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 5 && newData.val() < 100" }
+        },
+        // Arkadaşlar uid listesi; en fazla 1000 öğe.
+        "friends": {
+          "$i": { ".validate": "$i.length <= 3 && newData.isString() && newData.val().length <= 128" }
+        },
+        // Envanter: eşya adı -> adet.
+        "inventory": {
+          "$item": { ".validate": "$item.length <= 64 && newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 100000" }
+        },
+
+        // Yukarıda olmayan hiçbir alan yazılamaz.
+        "$other": { ".validate": false }
       }
     }
   }
